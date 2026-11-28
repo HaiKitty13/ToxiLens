@@ -1,16 +1,16 @@
 import { ArrowDown, ArrowRight, Check, Minus } from 'lucide-react';
 import { Fragment } from 'react';
-import { PlaceholderBadge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
-import { PageHeader, PlaceholderNotice, SectionHeading } from '@/components/ui/PageHeader';
+import { PageHeader, SectionHeading } from '@/components/ui/PageHeader';
 import {
   ARCHITECTURE_CARDS,
-  CHECKPOINT_TBD,
   ENCODER_STEPS,
+  HYPERPARAMETER_SPACE,
   METADATA_INCORPORATION,
   PIPELINE,
   STAGES,
   SYSTEM_OVERVIEW,
+  TRAINING_NOTES,
   VARIANTS,
 } from '@/data/model';
 
@@ -20,7 +20,7 @@ export default function ModelDescription() {
       <PageHeader
         eyebrow="Model Description"
         title="How ToxiLens classifies toxic language."
-        description="A two-stage pipeline on top of Indonesian transformer encoders, available in text-only and metadata-aware variants."
+        description="A two-stage hierarchical pipeline on IndoBERTweet and NusaBERT, trained with text-only and annotator-metadata strategies."
       />
 
       <div className="container space-y-20 py-12 sm:py-16">
@@ -79,7 +79,7 @@ export default function ModelDescription() {
           <SectionHeading
             eyebrow="Model variants"
             title="Text-only vs. metadata-aware"
-            description="All variants share the same two-stage design. They differ in what information goes in."
+            description="All variants share the same two-stage design. They differ in what information goes in and which labels they are trained on."
           />
           <div className="grid gap-4 md:grid-cols-3">
             {VARIANTS.map((v) => (
@@ -136,11 +136,6 @@ export default function ModelDescription() {
               </Card>
             ))}
           </div>
-          {/* <div className="mt-4">
-            <PlaceholderNotice>
-              <PlaceholderBadge>To be confirmed</PlaceholderBadge> <span className="ml-1">{METADATA_INCORPORATION.tbd}</span>
-            </PlaceholderNotice>
-          </div> */}
         </section>
 
         {/* Encoder */}
@@ -154,7 +149,10 @@ export default function ModelDescription() {
             {ARCHITECTURE_CARDS.map((c) => (
               <Card key={c.title} className="p-6">
                 <h3 className="text-lg font-bold">{c.title}</h3>
-                <p className="mt-2 text-muted-foreground">{c.body}</p>
+                <code className="mt-1 inline-block break-all rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+                  {c.checkpoint}
+                </code>
+                <p className="mt-3 text-muted-foreground">{c.body}</p>
               </Card>
             ))}
           </div>
@@ -172,11 +170,46 @@ export default function ModelDescription() {
             </ol>
           </Card>
 
-          {/* <div className="mt-4">
-            <PlaceholderNotice>
-              <PlaceholderBadge>To be confirmed</PlaceholderBadge> <span className="ml-1">{CHECKPOINT_TBD}</span>
-            </PlaceholderNotice>
-          </div> */}
+        </section>
+
+        {/* Training configuration */}
+        <section>
+          <SectionHeading
+            eyebrow="Training"
+            title="Training configuration"
+            description="How the twelve model configurations were fine-tuned and tuned."
+          />
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card className="p-6">
+              <h3 className="mb-4 font-bold">Procedure</h3>
+              <ul className="space-y-3 text-sm">
+                {TRAINING_NOTES.map((n) => (
+                  <li key={n} className="flex gap-2">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                    <span className="text-muted-foreground">{n}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+            <Card className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b text-muted-foreground">
+                    <th className="px-4 py-3 font-medium">Hyperparameter</th>
+                    <th className="px-4 py-3 font-medium">Search range</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {HYPERPARAMETER_SPACE.map((h) => (
+                    <tr key={h.name}>
+                      <td className="px-4 py-3 font-medium">{h.name}</td>
+                      <td className="px-4 py-3 tabular-nums text-muted-foreground">{h.range}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          </div>
         </section>
       </div>
     </>

@@ -62,10 +62,10 @@ export const DATASET_STATS: DatasetStat[] = [
     hint: "Total text samples in the original IndoDiscourse dataset",
   },
   {
-    id: "original-annotators",
-    label: "Original Annotators",
-    value: 29,
-    hint: "Annotators in the original dataset",
+    id: "annotators",
+    label: "Annotators",
+    value: 32,
+    hint: "29 original annotators plus 3 researchers who re-annotated tied samples",
   },
   {
     id: "collection-period",
@@ -74,37 +74,45 @@ export const DATASET_STATS: DatasetStat[] = [
     hint: "Original dataset collection period",
   },
   {
-    id: "dataset-components",
-    label: "Dataset Components",
-    value: 2,
-    hint: "Main Table and Annotator Table",
+    id: "text-only-samples",
+    label: "Text-Only Samples",
+    value: 26379,
+    hint: "One row per text (2,399 toxic, 23,980 non-toxic) after majority voting",
   },
   {
-    id: "classification-stages",
-    label: "Classification Stages",
-    value: 2,
-    hint: "Binary and multi-label classification",
+    id: "metadata-samples",
+    label: "Metadata Samples",
+    value: 50983,
+    hint: "One row per text–annotator pair (9,240 toxic, 41,743 non-toxic)",
   },
   {
     id: "toxicity-categories",
     label: "Toxicity Categories",
-    value: 6,
-    hint: "Categories used in Stage 2 classification",
+    value: 5,
+    hint: "Types used in Stage 2 multi-label classification",
   },
 ];
 
-// Populate these arrays using the final EDA results.
-// Empty arrays are used to avoid displaying fabricated statistics.
+// Label distributions of the text-only strategy (majority vote, spam removed).
 
 export const LABEL_DISTRIBUTION: {
   name: string;
   value: number;
-}[] = [];
+}[] = [
+  { name: "Toxic", value: 2399 },
+  { name: "Non-Toxic", value: 23980 },
+];
 
 export const CATEGORY_DISTRIBUTION: {
   name: string;
   value: number;
-}[] = [];
+}[] = [
+  { name: "Insults", value: 1064 },
+  { name: "Identity Attack", value: 1014 },
+  { name: "Profanity / Obscenity", value: 361 },
+  { name: "Threat / Incitement to Violence", value: 109 },
+  { name: "Sexually Explicit", value: 62 },
+];
 
 export const TOXICITY_CATEGORIES = [
   {
@@ -119,13 +127,6 @@ export const TOXICITY_CATEGORIES = [
     label: "Identity Attack",
     description:
       "Attacks targeting individuals or groups based on their identity or personal characteristics.",
-    confirmed: true,
-  },
-  {
-    key: "polarized",
-    label: "Polarized",
-    description:
-      "Content expressing strong opposing viewpoints, divisions, or polarized perspectives.",
     confirmed: true,
   },
   {
@@ -151,24 +152,32 @@ export const TOXICITY_CATEGORIES = [
   },
 ];
 
-export const DATA_SPLITS = [
+// Split proportions (70/10/20), stratified, with identical texts kept in the same split.
+// Stage 1 is undersampled to 1 toxic : 3 non-toxic before splitting.
+// Only the text-only Stage 1 test counts are reported in the thesis (Table 4.18).
+export const DATA_SPLITS: {
+  split: string;
+  samples: number | null;
+  toxic: number | null;
+  nonToxic: number | null;
+}[] = [
   {
-    split: "Training",
+    split: "Training (70%)",
     samples: null,
     toxic: null,
     nonToxic: null,
   },
   {
-    split: "Validation",
+    split: "Validation (10%)",
     samples: null,
     toxic: null,
     nonToxic: null,
   },
   {
-    split: "Testing",
-    samples: null,
-    toxic: null,
-    nonToxic: null,
+    split: "Testing (20%)",
+    samples: 1910,
+    toxic: 482,
+    nonToxic: 1428,
   },
 ];
 
@@ -237,34 +246,34 @@ export const METADATA_CATEGORIES = [
 
 export const PREPROCESSING_STEPS: MethodologyStep[] = [
   {
-    title: "Dataset Collection",
+    title: "Data Cleaning",
     description:
-      "The Main Table and Annotator Table from IndoDiscourse are used as the primary data sources.",
+      "Empty texts and duplicate rows are removed from the dataset.",
   },
   {
-    title: "Data Integration",
+    title: "LLM Normalization",
     description:
-      "Text annotations are connected with annotator IDs to retrieve the corresponding demographic metadata.",
+      "gpt-5-mini (OpenAI API) fixes typos, abbreviations, and non-standard words in batches of 20 texts, while preserving names, sentiment, sarcasm, profanity, and the original toxicity level. Failed batches are retried up to five times.",
   },
   {
-    title: "Majority Voting",
+    title: "Rule-based Preprocessing",
     description:
-      "Multiple annotations for each text are aggregated to determine the final toxicity label.",
+      "HTML tags, @usernames, and URLs are removed; emoticons and emoji are converted to Indonesian words; numbers and symbols (except . , ! ?) are removed; characters repeated more than twice are reduced to two; text is lowercased and extra spaces are removed.",
   },
   {
-    title: "Ambiguous Label Identification",
+    title: "Label Formation",
     description:
-      "Samples with an equal number of Toxic and Non-Toxic votes are identified as ambiguous cases.",
+      "Text-only data uses the majority vote (label 1 if more than 50% of annotators chose 1). Metadata data is exploded to one row per text–annotator pair with that annotator's own label and joined with their metadata. Spam texts are removed from both.",
   },
   {
-    title: "Text Cleaning and Normalization",
+    title: "Undersampling",
     description:
-      "Minimal text preprocessing and LLM-assisted normalization are applied while preserving the original meaning and context.",
+      "For Stage 1, the non-toxic class is undersampled to a ratio of 1 toxic : 3 non-toxic to reduce class imbalance.",
   },
   {
-    title: "Final Dataset Preparation",
+    title: "Data Splitting",
     description:
-      "The finalized texts, toxicity labels, and annotator metadata are prepared for model training and evaluation.",
+      "Data is split 70% / 10% / 20% into training, validation, and testing, stratified by label (MultilabelStratifiedShuffleSplit for Stage 2). Identical texts are grouped so none appears in both training and test data. All strategies share the same split.",
   },
 ];
 
@@ -282,12 +291,12 @@ export const ANNOTATION_STEPS: MethodologyStep[] = [
   {
     title: "Ambiguity Identification",
     description:
-      "Samples with an equal number of Toxic and Non-Toxic votes are identified because no majority label can be established.",
+      "Samples with an even number of annotators and a split vote (e.g. two Toxic and two Non-Toxic) are identified because no majority label can be established.",
   },
   {
     title: "Re-annotation by Researchers",
     description:
-      "Ambiguous samples are reviewed and re-annotated by three researchers who act as additional annotators.",
+      "Ambiguous samples are reviewed and re-annotated by three researchers who act as additional annotators. Their profiles are added to the annotator metadata.",
   },
   {
     title: "Final Label Determination",

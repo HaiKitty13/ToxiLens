@@ -1,7 +1,9 @@
 export const RESEARCH_BACKGROUND = [
-  'The widespread use of social media in Indonesia has increased the exposure of users to toxic language and hate speech. Automatically detecting such content remains challenging due to informal language, slang, regional expressions, and the contextual nature of offensive statements.',
-  'Hate speech annotation can also be subjective, as individuals with different demographic and social backgrounds may perceive the same statement differently. However, conventional text classification approaches generally focus on the textual content without explicitly considering the background of the annotators who provide the labels.',
-  'This research investigates the incorporation of annotator metadata into Indonesian hate speech detection to examine how annotator backgrounds may influence the classification process. The proposed approach uses a two-stage classification pipeline to identify toxic content and its corresponding toxicity categories.'
+  'Indonesia is an archipelago with a high diversity of ethnicities, religions, cultures, and more than 700 languages and dialects. This diversity is a national strength, but differences in identity and viewpoint can also give rise to stereotypes, discrimination, and inter-group conflict when communication is unhealthy.',
+  'The growth of social media has amplified this risk. Leading up to the 2024 Presidential Election, hate speech against opposing candidates was widely spread on Twitter and Instagram. Such content circulates in volumes far too large to moderate manually, so automatic detection systems are needed. Following the labels of the dataset used, this research uses the broader term toxicity, which covers identity attacks, insults, threats or incitement to violence, profanity or obscenity, and sexually explicit content.',
+  'Detecting toxicity in Indonesian is especially difficult: users write informally, use abbreviations, mix regional languages, use sarcasm, and rely on context-dependent terms. Transformer-based pretrained models such as IndoBERTweet (trained on Indonesian tweets) and NusaBERT (covering Indonesian and regional languages) are better suited to this kind of text than simple text representations.',
+  'However, models trained on text and a single final label still have a limitation. That label is usually obtained through a majority vote, even though judging toxicity is subjective and shaped by the annotator’s background. The majority vote discards these differences, which are not necessarily annotation errors but may reflect genuinely different perspectives.',
+  'The IndoDiscourse dataset (Susanto et al., 2025) offers richer information to address this: 28,477 Indonesian texts with multi-label toxicity annotations, individual annotator judgments, and annotator demographic metadata. This research therefore compares a text-only strategy with metadata strategies to examine whether annotator metadata helps a model capture minority judgments that the majority vote hides.'
 ];
 
 export interface ResearchItem {
@@ -9,122 +11,117 @@ export interface ResearchItem {
   body: string;
 }
 
-export const RESEARCH_OBJECTIVES: ResearchItem[] = [
+export const RESEARCH_PROBLEMS: ResearchItem[] = [
   {
-    title: 'Develop a two-stage classification system',
-    body: 'Develop a system that classifies Indonesian text into toxic and non-toxic categories in Stage 1, followed by multi-label classification of specific toxicity categories in Stage 2.'
+    title: 'Text-only vs. metadata performance',
+    body: 'How does the text-only strategy compare with the metadata strategy, in which the model is given annotator metadata as context, for classifying toxic content in Indonesian?'
   },
   {
-    title: 'Incorporate annotator metadata',
-    body: 'Integrate annotator demographic and social background information into the model input to investigate its influence on Indonesian hate speech classification.'
+    title: 'Capturing minority judgments',
+    body: 'Does annotator metadata context help the model capture the judgments of minority annotators that are not represented by the majority vote in the IndoDiscourse dataset?'
   },
   {
-    title: 'Investigate metadata influence',
-    body: 'Examine how annotator metadata contributes to toxicity detection by comparing classification approaches that use textual information alone and approaches that incorporate annotator metadata.'
+    title: 'Web-based classification application',
+    body: 'How can a web-based application be developed for classifying toxicity in Indonesian-language text?'
   }
 ];
 
-export const RESEARCH_PROBLEMS: ResearchItem[] = [
+export const RESEARCH_OBJECTIVES: ResearchItem[] = [
   {
-    title: 'Subjectivity in hate speech annotation',
-    body: 'Individuals with different demographic and social backgrounds may interpret the same statement differently, potentially resulting in variations in hate speech annotations.'
+    title: 'Compare modeling strategies',
+    body: 'Compare the performance of the text-only strategy and the metadata strategies using accuracy, precision, recall, and F1-score.'
   },
   {
-    title: 'Limited consideration of annotator backgrounds',
-    body: 'Conventional hate speech detection models primarily rely on textual features and do not explicitly incorporate the demographic and social characteristics of the annotators responsible for the labels.'
+    title: 'Examine minority judgments',
+    body: 'Examine whether annotator metadata context helps the model capture the judgments of minority annotators.'
   },
   {
-    title: 'Fine-grained toxicity classification',
-    body: 'Binary toxic and non-toxic classification alone does not provide sufficient information about the specific types of toxicity contained in a text.'
+    title: 'Build ToxiLens',
+    body: 'Develop a web application that detects toxic Indonesian content using the resulting models, and evaluate its interface against Shneiderman’s Eight Golden Rules.'
   }
 ];
 
 export const RESEARCH_METHOD_STEPS: ResearchItem[] = [
   {
     title: 'Dataset preparation',
-    body: 'Collect and organize Indonesian text data along with annotator labels and corresponding demographic and social metadata. Establish the final labels using majority voting, with tied cases re-annotated by three researchers.'
+    body: 'Use IndoDiscourse. Aggregate labels with majority voting; tied samples are re-annotated by three researchers, and samples that remain highly ambiguous are removed.'
   },
   {
-    title: 'Text and metadata preprocessing',
-    body: 'Perform minimal text preprocessing and normalization while preparing annotator metadata for integration into the model input.'
+    title: 'Cleaning and preprocessing',
+    body: 'Remove empty and duplicate texts, normalize text with an LLM (gpt-5-mini) while preserving meaning and toxicity, then apply rule-based preprocessing.'
   },
   {
-    title: 'Stage 1: Binary classification',
-    body: 'Fine-tune an Indonesian pretrained transformer model to classify text as toxic or non-toxic using textual information and annotator metadata.'
+    title: 'Metadata selection analysis',
+    body: 'Score each annotator attribute with a divisiveness score, a permutation test, a leave-one-annotator-out test, and a profile uniqueness analysis. Segmented domicile is selected.'
   },
   {
-    title: 'Stage 2: Multi-label classification',
-    body: 'Classify toxic text into six categories: insults, identity attack, polarized, threat or incitement to violence, profanity or obscenity, and sexually explicit content.'
+    title: 'Modeling',
+    body: 'Fine-tune IndoBERTweet and NusaBERT on three strategies and two stages (binary, then multi-label): twelve configurations, each tuned with Optuna.'
   },
   {
-    title: 'Model evaluation and analysis',
-    body: 'Evaluate the classification performance and investigate the influence of annotator metadata through comparisons between text-only and metadata-integrated approaches.'
+    title: 'Evaluation',
+    body: 'Compare strategies at the text, domicile-group, and annotator levels and on a minority-judgment subset, with bootstrap significance tests (95% CI).'
   }
 ];
 
 export const RESEARCH_CONTRIBUTIONS: ResearchItem[] = [
   {
-    title: 'Annotator-aware hate speech detection',
-    body: 'Investigate an approach that incorporates annotator demographic and social metadata into Indonesian hate speech detection.'
+    title: 'Theoretical',
+    body: 'Contributes to Indonesian hate speech detection methods by integrating annotator demographic metadata into transformer-based models.'
   },
   {
-    title: 'Two-stage classification framework',
-    body: 'Develop a classification pipeline that identifies overall toxicity and provides more detailed toxicity category predictions.'
+    title: 'For digital platforms',
+    body: 'Supports the development of hate speech detection systems that are more accurate and more protective of vulnerable groups.'
   },
   {
-    title: 'Analysis of annotator metadata',
-    body: 'Provide an empirical analysis of how annotator background information may influence the performance of Indonesian hate speech classification models.'
+    title: 'For the academic community',
+    body: 'Provides a reference for future work on Indonesian hate speech detection, particularly annotator metadata integration and hierarchical transformer classification.'
   },
   {
     title: 'ToxiLens web application',
-    body: 'Provide an interactive web interface for exploring the developed hate speech classification system and its predictions.'
+    body: 'An interactive web interface that runs six model configurations through the two-stage pipeline so their outputs can be compared side by side.'
   }
 ];
 
 export const METADATA_MOTIVATION = [
-  'The interpretation of potentially offensive language can vary depending on an individual\'s demographic, cultural, and social background.',
-  'Annotator metadata provides additional contextual information that may help the model account for differences in how individuals perceive and annotate toxic language.',
-  'Incorporating metadata into the model input allows the research to investigate whether annotator background information contributes to more informed toxicity classification.'
+  'Judging whether a text is toxic is subjective and is influenced by the background of the person judging it (Sap et al., 2022).',
+  'Majority voting collapses several judgments into one label, discarding disagreements that may reflect genuinely different perspectives rather than annotation errors (Davani et al., 2022).',
+  'Most hate speech classification research uses text as the only source of information; the use of annotator metadata is still limited, especially for Indonesian, and its effect on performance has been inconsistent.',
+  'IndoDiscourse keeps every annotator’s individual judgment along with their demographic profile, making it possible to build models that consider not only what the text says but also who is judging it.'
 ];
 
-export interface ComparisonRow {
+export interface StrategyRow {
   aspect: string;
   textOnly: string;
-  metadata: string;
+  selected: string;
+  full: string;
 }
 
-export const APPROACH_COMPARISON: ComparisonRow[] = [
+/** Table 3.13: differences between the three modeling strategies. */
+export const APPROACH_COMPARISON: StrategyRow[] = [
   {
-    aspect: 'Model input',
-    textOnly: 'Textual content only',
-    metadata: 'Textual content combined with annotator metadata'
+    aspect: 'One data row',
+    textOnly: 'One text',
+    selected: 'One text for one metadata group',
+    full: 'One text for one annotator'
   },
   {
-    aspect: 'Annotator information',
-    textOnly: 'Not explicitly incorporated',
-    metadata: 'Demographic and social background information included'
+    aspect: 'Label',
+    textOnly: 'Majority vote of all annotators',
+    selected: 'Majority vote of annotators within the metadata group',
+    full: 'The annotator’s own label'
   },
   {
-    aspect: 'Classification stages',
-    textOnly: 'Stage 1 and Stage 2',
-    metadata: 'Stage 1 and Stage 2'
-  },
-  {
-    aspect: 'Research focus',
-    textOnly: 'Text-based classification performance',
-    metadata: 'Classification performance and the influence of annotator metadata'
-  },
-  {
-    aspect: 'Additional input',
-    textOnly: 'None',
-    metadata: 'Annotator demographic and social attributes'
+    aspect: 'Input',
+    textOnly: 'Text',
+    selected: 'Selected attribute (segmented domicile) + text',
+    full: 'All ten metadata attributes + text'
   }
 ];
 
 export const TOXICITY_CATEGORIES = [
   'Insults',
   'Identity Attack',
-  'Polarized',
   'Threat / Incitement to Violence',
   'Profanity / Obscenity',
   'Sexually Explicit'
@@ -139,14 +136,56 @@ export const ANNOTATOR_METADATA = [
   'Age',
   'Domicile',
   'Education',
-  'Occupation',
-  'Political Preference'
+  'Employment Status',
+  'Presidential Vote Leaning'
 ];
 
-export const RESEARCH_PENDING = [
-  'Final research questions and hypotheses',
-  'Detailed experimental configuration and evaluation metrics',
-  'Experimental results and comparative analysis',
-  'Discussion of findings and research limitations',
-  'References and academic citations'
+export interface ResultRow {
+  model: string;
+  stage: string;
+  metric: string;
+  textOnly: number;
+  selected: number;
+  full: number;
+}
+
+/** Table 4.10: performance of all strategies at the text level (test set). */
+export const TEXT_LEVEL_RESULTS: ResultRow[] = [
+  { model: 'IndoBERTweet', stage: 'Stage 1', metric: 'F1 Toxic', textOnly: 0.6667, selected: 0.6787, full: 0.732 },
+  { model: 'IndoBERTweet', stage: 'Stage 1', metric: 'Macro F1', textOnly: 0.769, selected: 0.7735, full: 0.8183 },
+  { model: 'NusaBERT', stage: 'Stage 1', metric: 'F1 Toxic', textOnly: 0.6574, selected: 0.6693, full: 0.7237 },
+  { model: 'NusaBERT', stage: 'Stage 1', metric: 'Macro F1', textOnly: 0.7674, selected: 0.7763, full: 0.8109 },
+  { model: 'IndoBERTweet', stage: 'Stage 2', metric: 'Macro F1', textOnly: 0.5376, selected: 0.538, full: 0.5897 },
+  { model: 'NusaBERT', stage: 'Stage 2', metric: 'Macro F1', textOnly: 0.5109, selected: 0.5367, full: 0.5501 }
+];
+
+export interface MinorityRow {
+  level: string;
+  model: string;
+  textOnly: number;
+  selected: number;
+  full: number;
+}
+
+/** Table 4.16: Stage 1 accuracy on the minority-judgment subset. */
+export const MINORITY_RESULTS: MinorityRow[] = [
+  { level: 'Domicile group', model: 'IndoBERTweet', textOnly: 0.3509, selected: 0.3743, full: 0.6784 },
+  { level: 'Domicile group', model: 'NusaBERT', textOnly: 0.3801, selected: 0.3684, full: 0.5789 },
+  { level: 'Annotator', model: 'IndoBERTweet', textOnly: 0.2839, selected: 0.314, full: 0.6065 },
+  { level: 'Annotator', model: 'NusaBERT', textOnly: 0.314, selected: 0.3204, full: 0.5677 }
+];
+
+export const RESEARCH_FINDINGS = [
+  'Adding annotator metadata does not always improve performance significantly. The selected-metadata strategy (segmented domicile) did not improve consistently or significantly over text-only on either model.',
+  'The full-metadata strategy scored highest everywhere, with a toxic-class F1 of 0.7320 in Stage 1 and a macro-F1 of 0.5897 in Stage 2 (IndoBERTweet, text level). Its Stage 1 gain over text-only is significant on both models.',
+  'Full metadata also predicted minority judgments far better (e.g. 0.6065 vs. 0.2839 accuracy at the annotator level for IndoBERTweet), with significant gains on both models and both evaluation levels.',
+  'This advantage must be read with care: the combination of all ten attributes gives every one of the 32 annotators a unique profile, and the same annotators appear in training and test data. The model can therefore memorize individual annotators’ tendencies rather than learn demographic group patterns, and may not generalize to new annotators or new texts.',
+  'IndoBERTweet with the text-only strategy was chosen as the final model because it classifies new text without any annotator information, achieving a toxic-class F1 of 0.67 in Stage 1 and a macro-F1 of 0.54 in Stage 2.',
+  'As a zero-shot comparison, an LLM scored within 0.02 across all three strategies, showing that adding annotator information to a prompt barely changes its predictions.'
+];
+
+export const FUTURE_WORK = [
+  'Explore a wider range of pretrained models, especially to improve toxicity types that still perform poorly.',
+  'Apply further imbalance-handling techniques, such as data augmentation, loss adjustment, or additional samples, for the sexually explicit and threat/incitement to violence categories.',
+  'Explore other metadata attribute combinations or representations so demographic information can be used without creating profiles that identify individual annotators.'
 ];

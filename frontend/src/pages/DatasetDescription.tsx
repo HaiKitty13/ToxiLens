@@ -468,7 +468,7 @@ export default function DatasetDescription() {
             <SectionHeading
               eyebrow="Stage 2"
               title="Toxicity Categories"
-              description="The six categories used for multi-label toxicity classification."
+              description="The five categories used for multi-label toxicity classification."
               className="mb-5"
             />
 

@@ -2,10 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/*
- * Theme tokens. Values are HSL channels ("H S% L%") so Tailwind can apply
- * opacity modifiers. Components never use raw colors — only these tokens.
- */
 @layer base {
   :root {
     --background: 40 25% 98%;
