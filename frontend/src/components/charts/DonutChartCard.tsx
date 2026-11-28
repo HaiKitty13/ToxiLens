@@ -1,5 +1,5 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
-import { CHART_COLORS, ChartCard, ChartPlaceholder, hasAllValues, tooltipStyle, type ChartDatum } from './ChartCard';
+import { colorFor, ChartCard, ChartPlaceholder, hasAllValues, tooltipStyle, type ChartDatum } from './ChartCard';
 
 interface DonutChartCardProps {
   title: string;
@@ -32,7 +32,7 @@ export function DonutChartCard({ title, description, data }: DonutChartCardProps
                   {rows.map((d, i) => (
                     <Cell
                       key={d.name}
-                      fill={CHART_COLORS[i % CHART_COLORS.length]}
+                      fill={colorFor(d.name, i)}
                     />
                   ))}
                 </Pie>
@@ -60,7 +60,7 @@ export function DonutChartCard({ title, description, data }: DonutChartCardProps
                   <span
                     className="h-3 w-3 shrink-0 rounded-full"
                     style={{
-                      backgroundColor: CHART_COLORS[i % CHART_COLORS.length],
+                      backgroundColor: colorFor(d.name, i),
                     }}
                     aria-hidden
                   />

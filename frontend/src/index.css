@@ -4,89 +4,115 @@
 
 @layer base {
   :root {
-    --background: 40 25% 98%;
-    --foreground: 228 30% 10%;
+    /* Palette: utama #1B2A4A, aksen #3B6FD8, latar kartu #EEF2F8, latar #FFFFFF */
+    --background: 0 0% 100%;
+    --foreground: 221 46% 20%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 228 30% 10%;
+    --card: 216 42% 95%;
+    --card-foreground: 221 46% 20%;
 
-    --primary: 248 72% 56%;
+    --primary: 221 46% 20%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 235 18% 95%;
-    --secondary-foreground: 228 30% 14%;
+    /* aksen #3B6FD8 */
+    --brand: 220 67% 54%;
+    --brand-foreground: 0 0% 100%;
 
-    --muted: 235 16% 94%;
-    --muted-foreground: 228 10% 40%;
+    --secondary: 216 42% 95%;
+    --secondary-foreground: 221 46% 20%;
 
-    --accent: 248 85% 96%;
-    --accent-foreground: 248 60% 42%;
+    --muted: 216 42% 95%;
+    --muted-foreground: 221 18% 40%;
 
-    --destructive: 357 75% 50%;
+    --accent: 216 42% 95%;
+    --accent-foreground: 221 46% 20%;
+
+    --highlight: 220 67% 54%;
+    --highlight-foreground: 0 0% 100%;
+
+    /* Toxic: latar #FDECEC, garis/label #D64545 */
+    --toxic: 0 64% 55%;
+    --toxic-soft: 0 81% 96%;
+    /* Non-toxic: latar #EAF6EF, label #2E8B57 */
+    --nontoxic: 146 50% 36%;
+    --nontoxic-soft: 145 40% 94%;
+
+    --destructive: 0 64% 55%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 154 62% 32%;
+    --success: 146 50% 36%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 36 92% 44%;
+    --warning: 32 92% 42%;
     --warning-foreground: 0 0% 100%;
 
-    --border: 232 16% 90%;
-    --input: 232 16% 86%;
-    --ring: 248 72% 56%;
+    --border: 216 30% 88%;
+    --input: 216 30% 82%;
+    --ring: 220 67% 54%;
 
-    --shadow: 228 40% 20%;
-    --radius: 0.75rem;
+    --shadow: 221 46% 20%;
+    --radius: 0.625rem;
 
     /* Code block syntax colors */
-    --code-bg: 228 28% 97%;
-    --code-key: 248 60% 45%;
-    --code-string: 154 62% 30%;
-    --code-number: 28 90% 40%;
-    --code-literal: 330 65% 45%;
-    --code-punct: 228 10% 45%;
+    --code-bg: 216 42% 95%;
+    --code-key: 220 67% 46%;
+    --code-string: 146 50% 32%;
+    --code-number: 28 90% 38%;
+    --code-literal: 330 60% 42%;
+    --code-punct: 221 18% 42%;
   }
 
   .dark {
-    --background: 228 26% 7%;
-    --foreground: 220 20% 94%;
+    --background: 222 40% 8%;
+    --foreground: 216 42% 95%;
 
-    --card: 228 22% 10%;
-    --card-foreground: 220 20% 94%;
+    --card: 221 38% 12%;
+    --card-foreground: 216 42% 95%;
 
-    --primary: 248 92% 72%;
-    --primary-foreground: 228 30% 8%;
+    --primary: 216 42% 95%;
+    --primary-foreground: 221 46% 14%;
 
-    --secondary: 228 18% 15%;
-    --secondary-foreground: 220 20% 92%;
+    --brand: 220 80% 68%;
+    --brand-foreground: 222 40% 8%;
 
-    --muted: 228 18% 14%;
-    --muted-foreground: 220 12% 64%;
+    --secondary: 221 32% 16%;
+    --secondary-foreground: 216 42% 95%;
 
-    --accent: 248 38% 19%;
-    --accent-foreground: 248 92% 84%;
+    --muted: 221 32% 14%;
+    --muted-foreground: 216 16% 66%;
 
-    --destructive: 357 80% 64%;
-    --destructive-foreground: 228 30% 8%;
+    --accent: 221 36% 16%;
+    --accent-foreground: 216 42% 95%;
 
-    --success: 154 58% 52%;
-    --success-foreground: 228 30% 8%;
+    --highlight: 220 80% 68%;
+    --highlight-foreground: 222 40% 8%;
+
+    --toxic: 0 72% 68%;
+    --toxic-soft: 0 40% 15%;
+    --nontoxic: 146 45% 56%;
+    --nontoxic-soft: 146 30% 13%;
+
+    --destructive: 0 72% 68%;
+    --destructive-foreground: 222 40% 8%;
+
+    --success: 146 45% 56%;
+    --success-foreground: 222 40% 8%;
 
     --warning: 38 92% 58%;
-    --warning-foreground: 228 30% 8%;
+    --warning-foreground: 222 40% 8%;
 
-    --border: 228 16% 19%;
-    --input: 228 16% 24%;
-    --ring: 248 92% 72%;
+    --border: 221 26% 20%;
+    --input: 221 26% 26%;
+    --ring: 220 80% 68%;
 
     --shadow: 0 0% 0%;
 
-    --code-bg: 228 24% 8%;
-    --code-key: 248 90% 80%;
-    --code-string: 154 55% 62%;
+    --code-bg: 222 40% 10%;
+    --code-key: 220 80% 76%;
+    --code-string: 146 45% 62%;
     --code-number: 32 92% 66%;
-    --code-literal: 330 80% 74%;
-    --code-punct: 220 10% 60%;
+    --code-literal: 330 75% 72%;
+    --code-punct: 216 16% 62%;
   }
 
   * {
@@ -136,6 +162,14 @@
   .bg-dots {
     background-image: radial-gradient(hsl(var(--foreground) / 0.07) 1px, transparent 1px);
     background-size: 22px 22px;
+  }
+
+  /* Marker-pen highlight for key phrases and numbers */
+  .mark {
+    background-image: linear-gradient(transparent 58%, hsl(var(--highlight) / 0.2) 58%);
+    padding-inline: 0.1em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
   }
 
   .tok-key {

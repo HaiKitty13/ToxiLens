@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowRight, Check, Minus } from 'lucide-react';
-import { Fragment } from 'react';
-import { Card } from '@/components/ui/Card';
+import { Check, Minus, Trophy } from 'lucide-react';
+import { RevealSection, Stagger, StaggerItem } from '@/components/motion/Reveal';
+import { References, Callout, RuledTable, Timeline } from '@/components/ui/Editorial';
 import { PageHeader, SectionHeading } from '@/components/ui/PageHeader';
 import {
   ARCHITECTURE_CARDS,
@@ -13,6 +13,22 @@ import {
   TRAINING_NOTES,
   VARIANTS,
 } from '@/data/model';
+import { MODEL_REFS } from '@/data/references';
+
+/** How a metadata-strategy input looks once tokenized: two segments joined by [SEP]. */
+const INPUT_TOKENS = [
+  { text: '[CLS]', kind: 'special' },
+  { text: 'Domisili: Jabodetabek.', kind: 'meta' },
+  { text: '[SEP]', kind: 'special' },
+  { text: 'teks yang akan diklasifikasikan…', kind: 'text' },
+  { text: '[SEP]', kind: 'special' },
+] as const;
+
+const TOKEN_STYLE = {
+  special: 'border-border font-mono text-xs text-muted-foreground',
+  meta: 'border-highlight bg-highlight/25 text-foreground',
+  text: 'border-brand/40 bg-accent text-accent-foreground',
+};
 
 export default function ModelDescription() {
   return (
@@ -23,194 +39,182 @@ export default function ModelDescription() {
         description="A two-stage hierarchical pipeline on IndoBERTweet and NusaBERT, trained with text-only and annotator-metadata strategies."
       />
 
-      <div className="container space-y-20 py-12 sm:py-16">
+      <div className="container space-y-24 py-12 sm:py-16">
         {/* Overview + pipeline */}
-        <section>
+        <RevealSection>
           <SectionHeading eyebrow="System overview" title="One pipeline, two stages" description={SYSTEM_OVERVIEW} />
-          <div className="flex flex-col items-stretch gap-3 lg:flex-row lg:items-center">
-            {PIPELINE.map((node, i) => (
-              <Fragment key={node.id}>
-                <Card className="flex-1 p-5">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                    <node.icon className="h-5 w-5" aria-hidden />
-                  </span>
-                  <h3 className="mt-4 font-bold">{node.title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{node.detail}</p>
-                </Card>
-                {i < PIPELINE.length - 1 && (
-                  <>
-                    <ArrowDown className="mx-auto h-5 w-5 shrink-0 text-muted-foreground lg:hidden" aria-hidden />
-                    <ArrowRight className="hidden h-5 w-5 shrink-0 text-muted-foreground lg:block" aria-hidden />
-                  </>
-                )}
-              </Fragment>
+          <Stagger className="relative grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <span className="absolute left-0 top-6 hidden h-px w-full bg-border lg:block" aria-hidden />
+            {PIPELINE.map((node) => (
+              <StaggerItem key={node.id} className="relative">
+                <span className="relative flex h-12 w-12 items-center justify-center rounded-full border-2 border-brand bg-background text-brand">
+                  <node.icon className="h-5 w-5" aria-hidden />
+                </span>
+                <h3 className="mt-4 text-lg font-semibold">{node.title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{node.detail}</p>
+              </StaggerItem>
             ))}
-          </div>
-        </section>
+          </Stagger>
+        </RevealSection>
 
         {/* Stages */}
-        <section>
+        <RevealSection>
           <SectionHeading eyebrow="Architecture" title="Two-stage classification" />
-          <div className="grid gap-6 md:grid-cols-2">
-            {STAGES.map((s) => (
-              <Card key={s.stage} className="p-6">
-                <p className="text-xs font-semibold uppercase tracking-widest text-primary">{s.stage}</p>
-                <h3 className="mt-2 text-xl font-bold">{s.title}</h3>
+          <div className="grid border-y-2 border-foreground/80 md:grid-cols-2 md:divide-x">
+            {STAGES.map((s, i) => (
+              <div key={s.stage} className={i === 0 ? 'py-8 md:pr-10' : 'border-t py-8 md:border-t-0 md:pl-10'}>
+                <p className="text-xs font-semibold uppercase tracking-widest text-brand">{s.stage}</p>
+                <h3 className="mt-2 text-2xl font-semibold">{s.title}</h3>
                 <p className="mt-2 text-muted-foreground">{s.task}</p>
-                <dl className="mt-5 rounded-xl bg-muted px-4 py-3 text-sm">
-                  <dt className="text-xs uppercase tracking-wider text-muted-foreground">Output</dt>
-                  <dd className="mt-0.5 font-medium">{s.output}</dd>
-                </dl>
-                <ul className="mt-4 space-y-2 text-sm">
+                <p className="mt-5 text-sm">
+                  <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Output · </span>
+                  <span className="mark font-medium">{s.output}</span>
+                </p>
+                <ul className="mt-5 space-y-2 text-sm">
                   {s.points.map((p) => (
                     <li key={p} className="flex gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
-                      <span>{p}</span>
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
+                      <span className="text-muted-foreground">{p}</span>
                     </li>
                   ))}
                 </ul>
-              </Card>
+              </div>
             ))}
           </div>
-        </section>
+        </RevealSection>
 
         {/* Variants */}
-        <section>
+        <RevealSection className="space-y-10">
           <SectionHeading
             eyebrow="Model variants"
             title="Text-only vs. metadata-aware"
             description="All variants share the same two-stage design. They differ in what information goes in and which labels they are trained on."
+            className="mb-0"
           />
-          <div className="grid gap-4 md:grid-cols-3">
-            {VARIANTS.map((v) => (
-              <Card key={v.id} className="p-6">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                  <v.icon className="h-5 w-5" aria-hidden />
-                </span>
-                <h3 className="mt-4 text-lg font-bold">{v.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{v.summary}</p>
-              </Card>
-            ))}
-          </div>
-
-          <Card className="mt-6 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">Variant</th>
-                  <th className="px-4 py-3 font-medium">Input text</th>
-                  <th className="px-4 py-3 font-medium">Annotator metadata</th>
+          <RuledTable>
+            <thead>
+              <tr>
+                <th>Variant</th>
+                <th>Annotator metadata</th>
+                <th>How it is trained</th>
+              </tr>
+            </thead>
+            <tbody>
+              {VARIANTS.map((v) => (
+                <tr key={v.id} className="align-top">
+                  <td className="whitespace-nowrap font-medium">
+                    <span className="inline-flex items-center gap-2">
+                      <v.icon className="h-4 w-4 text-brand" aria-hidden />
+                      {v.title}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap">
+                    {v.metadata === 'None' ? (
+                      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                        <Minus className="h-4 w-4" aria-hidden /> None
+                      </span>
+                    ) : (
+                      v.metadata
+                    )}
+                  </td>
+                  <td className="min-w-[18rem] text-muted-foreground">{v.summary}</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y">
-                {VARIANTS.map((v) => (
-                  <tr key={v.id}>
-                    <td className="px-4 py-3 font-medium">{v.title}</td>
-                    <td className="px-4 py-3">
-                      <Check className="h-4 w-4 text-success" aria-label="Yes" />
-                    </td>
-                    <td className="px-4 py-3">
-                      {v.metadata === 'None' ? (
-                        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                          <Minus className="h-4 w-4" aria-hidden /> None
-                        </span>
-                      ) : (
-                        v.metadata
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-        </section>
+              ))}
+            </tbody>
+          </RuledTable>
+          <Callout label="Used as the final model" icon={Trophy}>
+            <span className="mark">IndoBERTweet, text-only</span>: it needs no annotator information, so it works on any new text.
+          </Callout>
+        </RevealSection>
 
         {/* Metadata incorporation */}
-        <section>
+        <RevealSection>
           <SectionHeading eyebrow="Annotator metadata" title="How metadata enters the prediction" description={METADATA_INCORPORATION.intro} />
-          <div className="grid gap-4 md:grid-cols-3">
-            {METADATA_INCORPORATION.steps.map((step, i) => (
-              <Card key={step} className="p-5">
-                <span className="font-display text-3xl font-extrabold text-primary/40">0{i + 1}</span>
-                <p className="mt-2 text-sm">{step}</p>
-              </Card>
+          <div className="flex flex-wrap items-center gap-2 border-y py-8" aria-label="Example model input">
+            {INPUT_TOKENS.map((t, i) => (
+              <span key={i} className={`rounded-md border px-3 py-1.5 text-sm ${TOKEN_STYLE[t.kind]}`}>
+                {t.text}
+              </span>
             ))}
           </div>
-        </section>
+          <div className="mt-4 flex flex-wrap gap-6 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-3 w-3 rounded-sm border border-highlight bg-highlight/25" aria-hidden /> Segment 1: annotator metadata
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-3 w-3 rounded-sm border border-brand/40 bg-accent" aria-hidden /> Segment 2: text
+            </span>
+          </div>
+          <ol className="mt-10 grid gap-x-8 gap-y-6 md:grid-cols-3">
+            {METADATA_INCORPORATION.steps.map((step, i) => (
+              <li key={step} className="border-t-2 border-foreground/80 pt-4">
+                <span className="font-display text-sm font-semibold text-brand">0{i + 1}</span>
+                <p className="mt-2 text-sm">{step}</p>
+              </li>
+            ))}
+          </ol>
+        </RevealSection>
 
         {/* Encoder */}
-        <section>
+        <RevealSection className="space-y-14">
           <SectionHeading
             eyebrow="Model architecture"
             title="IndoBERTweet and NusaBERT"
             description="Both are transformer encoders in the BERT family, specialised for Indonesian."
+            className="mb-0"
           />
-          <div className="grid gap-6 md:grid-cols-2">
-            {ARCHITECTURE_CARDS.map((c) => (
-              <Card key={c.title} className="p-6">
-                <h3 className="text-lg font-bold">{c.title}</h3>
-                <code className="mt-1 inline-block break-all rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-                  {c.checkpoint}
-                </code>
-                <p className="mt-3 text-muted-foreground">{c.body}</p>
-              </Card>
+          <div className="grid gap-10 md:grid-cols-2 md:divide-x">
+            {ARCHITECTURE_CARDS.map((c, i) => (
+              <article key={c.title} className={i === 1 ? 'md:pl-10' : 'md:pr-10'}>
+                <h3 className="text-2xl font-semibold">{c.title}</h3>
+                <code className="mt-2 inline-block break-all font-mono text-xs text-brand">{c.checkpoint}</code>
+                <p className="mt-4 leading-relaxed text-muted-foreground">{c.body}</p>
+              </article>
             ))}
           </div>
 
-          <Card className="mt-6 p-6">
-            <h3 className="mb-5 font-bold">Inside the encoder</h3>
-            <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {ENCODER_STEPS.map((s, i) => (
-                <li key={s.title} className="rounded-xl bg-muted p-4">
-                  <span className="text-xs font-semibold text-primary">Step {i + 1}</span>
-                  <p className="mt-1 font-medium">{s.title}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{s.detail}</p>
-                </li>
-              ))}
-            </ol>
-          </Card>
-
-        </section>
+          <div>
+            <h3 className="mb-8 text-xl font-semibold">Inside the encoder</h3>
+            <Timeline columns="lg:grid-cols-4" steps={ENCODER_STEPS.map((s) => ({ title: s.title, body: s.detail }))} />
+          </div>
+        </RevealSection>
 
         {/* Training configuration */}
-        <section>
+        <RevealSection>
           <SectionHeading
             eyebrow="Training"
             title="Training configuration"
             description="How the twelve model configurations were fine-tuned and tuned."
           />
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card className="p-6">
-              <h3 className="mb-4 font-bold">Procedure</h3>
-              <ul className="space-y-3 text-sm">
-                {TRAINING_NOTES.map((n) => (
-                  <li key={n} className="flex gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
-                    <span className="text-muted-foreground">{n}</span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-            <Card className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b text-muted-foreground">
-                    <th className="px-4 py-3 font-medium">Hyperparameter</th>
-                    <th className="px-4 py-3 font-medium">Search range</th>
+          <div className="grid gap-12 lg:grid-cols-2">
+            <ul className="divide-y border-y">
+              {TRAINING_NOTES.map((n) => (
+                <li key={n} className="flex gap-3 py-4 text-sm">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
+                  <span className="text-muted-foreground">{n}</span>
+                </li>
+              ))}
+            </ul>
+            <RuledTable>
+              <thead>
+                <tr>
+                  <th>Hyperparameter</th>
+                  <th>Search range</th>
+                </tr>
+              </thead>
+              <tbody>
+                {HYPERPARAMETER_SPACE.map((h) => (
+                  <tr key={h.name}>
+                    <td className="font-medium">{h.name}</td>
+                    <td className="tabular-nums text-muted-foreground">{h.range}</td>
                   </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {HYPERPARAMETER_SPACE.map((h) => (
-                    <tr key={h.name}>
-                      <td className="px-4 py-3 font-medium">{h.name}</td>
-                      <td className="px-4 py-3 tabular-nums text-muted-foreground">{h.range}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Card>
+                ))}
+              </tbody>
+            </RuledTable>
           </div>
-        </section>
+        </RevealSection>
+
+        <References ids={MODEL_REFS} />
       </div>
     </>
   );

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { AnimatedTitle } from '@/components/motion/AnimatedTitle';
 
 interface PageHeaderProps {
   eyebrow: string;
@@ -18,7 +19,7 @@ export function PageHeader({ eyebrow, title, description, children }: PageHeader
           <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
           {eyebrow}
         </p>
-        <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.1] sm:text-5xl">{title}</h1>
+        <AnimatedTitle text={title} className="max-w-3xl text-4xl font-extrabold leading-[1.1] sm:text-5xl" />
         <p className="mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">{description}</p>
         {children && <div className="mt-6">{children}</div>}
       </div>
@@ -36,7 +37,7 @@ interface SectionHeadingProps {
 export function SectionHeading({ eyebrow, title, description, className }: SectionHeadingProps) {
   return (
     <div className={cn('mb-8 max-w-2xl', className)}>
-      {eyebrow && <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-primary">{eyebrow}</p>}
+      {eyebrow && <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-brand">{eyebrow}</p>}
       <h2 className="text-2xl font-bold sm:text-3xl">{title}</h2>
       {description && <p className="mt-2 text-muted-foreground">{description}</p>}
     </div>

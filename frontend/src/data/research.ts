@@ -1,9 +1,9 @@
 export const RESEARCH_BACKGROUND = [
-  'Indonesia is an archipelago with a high diversity of ethnicities, religions, cultures, and more than 700 languages and dialects. This diversity is a national strength, but differences in identity and viewpoint can also give rise to stereotypes, discrimination, and inter-group conflict when communication is unhealthy.',
-  'The growth of social media has amplified this risk. Leading up to the 2024 Presidential Election, hate speech against opposing candidates was widely spread on Twitter and Instagram. Such content circulates in volumes far too large to moderate manually, so automatic detection systems are needed. Following the labels of the dataset used, this research uses the broader term toxicity, which covers identity attacks, insults, threats or incitement to violence, profanity or obscenity, and sexually explicit content.',
-  'Detecting toxicity in Indonesian is especially difficult: users write informally, use abbreviations, mix regional languages, use sarcasm, and rely on context-dependent terms. Transformer-based pretrained models such as IndoBERTweet (trained on Indonesian tweets) and NusaBERT (covering Indonesian and regional languages) are better suited to this kind of text than simple text representations.',
-  'However, models trained on text and a single final label still have a limitation. That label is usually obtained through a majority vote, even though judging toxicity is subjective and shaped by the annotator’s background. The majority vote discards these differences, which are not necessarily annotation errors but may reflect genuinely different perspectives.',
-  'The IndoDiscourse dataset (Susanto et al., 2025) offers richer information to address this: 28,477 Indonesian texts with multi-label toxicity annotations, individual annotator judgments, and annotator demographic metadata. This research therefore compares a text-only strategy with metadata strategies to examine whether annotator metadata helps a model capture minority judgments that the majority vote hides.'
+  'Indonesia is an archipelago with a high diversity of ethnicities, religions, cultures, and more than 700 languages and dialects (Salsabila et al., 2022; Wongso et al., 2025). This diversity is a national strength, but differences in identity and viewpoint can also give rise to stereotypes, discrimination, and inter-group conflict when communication is unhealthy.',
+  'The growth of social media has amplified this risk (Andriani et al., 2024). Leading up to the 2024 Presidential Election, hate speech against opposing candidates was widely spread on Twitter and Instagram (Wirahyuda & Harahap, 2024). Such content circulates in volumes far too large to moderate manually, so automatic detection systems are needed. Following the labels of the dataset used, this research uses the broader term toxicity, which covers identity attacks, insults, threats or incitement to violence, profanity or obscenity, and sexually explicit content (Susanto et al., 2025).',
+  'Detecting toxicity in Indonesian is especially difficult: users write informally, use abbreviations, mix regional languages, use sarcasm, and rely on context-dependent terms (Ibrohim & Budi, 2023). Transformer-based pretrained models such as IndoBERTweet, trained on Indonesian tweets (Koto et al., 2021), and NusaBERT, covering Indonesian and regional languages (Wongso et al., 2025), are better suited to this kind of text than simple text representations.',
+  'However, models trained on text and a single final label still have a limitation. That label is usually obtained through a majority vote, even though judging toxicity is subjective and shaped by the annotator’s background (Sap et al., 2022). The majority vote discards these differences, which are not necessarily annotation errors but may reflect genuinely different perspectives (Davani et al., 2022).',
+  'The IndoDiscourse dataset (Susanto et al., 2025) offers richer information to address this: 28,477 Indonesian texts with multi-label toxicity annotations, individual annotator judgments, and annotator demographic metadata. Most prior work still uses text as the only source of information, and the effect of annotator demographics on model performance has been inconsistent (Ibrohim & Budi, 2023; Beck et al., 2024; Susanto et al., 2024). This research therefore compares a text-only strategy with metadata strategies to examine whether annotator metadata helps a model capture minority judgments that the majority vote hides.'
 ];
 
 export interface ResearchItem {
@@ -37,7 +37,7 @@ export const RESEARCH_OBJECTIVES: ResearchItem[] = [
   },
   {
     title: 'Build ToxiLens',
-    body: 'Develop a web application that detects toxic Indonesian content using the resulting models, and evaluate its interface against Shneiderman’s Eight Golden Rules.'
+    body: 'Develop a web application that detects toxic Indonesian content using the resulting models, and evaluate its interface against Shneiderman’s Eight Golden Rules (Shneiderman et al., 2018).'
   }
 ];
 
@@ -86,8 +86,8 @@ export const RESEARCH_CONTRIBUTIONS: ResearchItem[] = [
 export const METADATA_MOTIVATION = [
   'Judging whether a text is toxic is subjective and is influenced by the background of the person judging it (Sap et al., 2022).',
   'Majority voting collapses several judgments into one label, discarding disagreements that may reflect genuinely different perspectives rather than annotation errors (Davani et al., 2022).',
-  'Most hate speech classification research uses text as the only source of information; the use of annotator metadata is still limited, especially for Indonesian, and its effect on performance has been inconsistent.',
-  'IndoDiscourse keeps every annotator’s individual judgment along with their demographic profile, making it possible to build models that consider not only what the text says but also who is judging it.'
+  'Most hate speech classification research uses text as the only source of information; the use of annotator metadata is still limited, especially for Indonesian, and its effect on performance has been inconsistent (Ibrohim & Budi, 2023; Beck et al., 2024; Susanto et al., 2024).',
+  'IndoDiscourse keeps every annotator’s individual judgment along with their demographic profile (Susanto et al., 2025), making it possible to build models that consider not only what the text says but also who is judging it.'
 ];
 
 export interface StrategyRow {

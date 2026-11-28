@@ -27,6 +27,9 @@ import {
   TOXICITY_CATEGORIES,
   type MethodologyStep,
 } from '@/data/dataset';
+import { RevealSection } from '@/components/motion/Reveal';
+import { References } from '@/components/ui/Editorial';
+import { DATASET_REFS } from '@/data/references';
 
 const fmt = (value: number | string | null) =>
   value === null ? (
@@ -64,11 +67,11 @@ function FeatureTable({
   features: DatasetFeature[];
 }) {
   return (
-    <Card className="overflow-hidden">
+    <div className="border-y-2 border-foreground/80">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead>
-            <tr className="border-b bg-muted/40">
+            <tr className="border-b">
               <th className="w-[30%] px-5 py-4 font-semibold">
                 Feature
               </th>
@@ -99,12 +102,12 @@ function FeatureTable({
         </table>
       </div>
 
-      <div className="border-t bg-muted/20 px-5 py-3">
+      <div className="border-t px-5 py-3">
         <p className="text-xs text-muted-foreground">
           Showing {features.length} dataset features.
         </p>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -120,14 +123,14 @@ export default function DatasetDescription() {
       <div className="container space-y-16 py-12 sm:py-16">
 
         {/* Overview and Statistics */}
-        <section>
+        <RevealSection>
           <SectionHeading
             eyebrow="Overview"
             title="Dataset at a glance"
             description="Understanding the source, structure, and characteristics of the dataset used in this research."
           />
 
-          <Card className="mb-6 p-6">
+          <div className="mb-6 border-l-4 border-brand pl-6 sm:pl-8">
             <div className="pb-6 flex items-center gap-2">
               <Badge tone="primary">IndoDiscourse</Badge>
               <span className="text-xs text-muted-foreground">
@@ -147,22 +150,22 @@ export default function DatasetDescription() {
               </p>
 
               <p className="mt-2 text-sm text-muted-foreground">
-                Susanto et al. (2025). IndoDiscourse: An Indonesian
-                discourse dataset enriched with toxicity, polarization,
-                and annotator demographic information.
+                Susanto et al. (2025). A Multi-Labeled Dataset for
+                Indonesian Discourse: Examining Toxicity, Polarization,
+                and Demographics Information. Findings of ACL 2025.
               </p>
 
               <a
                 href="https://huggingface.co/datasets/Exqrch/IndoDiscourse"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+                className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline"
               >
                 View IndoDiscourse on Hugging Face
                 <span aria-hidden="true">↗</span>
               </a>
             </div>
-          </Card>
+          </div>
 
           {/* <div className="mb-4">
             <h3 className="text-sm font-semibold">
@@ -191,21 +194,21 @@ export default function DatasetDescription() {
               </Card>
             ))}
           </div> */}
-        </section>
+        </RevealSection>
 
         {/* Re-annotation Explanation */}
-        <section>
+        <RevealSection>
           <SectionHeading
             eyebrow="Data Quality"
             title="Handling Ambiguous Labels"
             description="Additional procedures to ensure consistency and reliability in the final annotation labels."
           />
 
-          <Card className="p-6">
+          <div className="border-y py-8">
             <div className="grid gap-6 md:grid-cols-3">
 
               <div>
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-lg font-bold text-accent-foreground">
+                <div className="mb-3 font-display text-3xl font-semibold text-brand">
                   01
                 </div>
 
@@ -221,7 +224,7 @@ export default function DatasetDescription() {
               </div>
 
               <div>
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-lg font-bold text-accent-foreground">
+                <div className="mb-3 font-display text-3xl font-semibold text-brand">
                   02
                 </div>
 
@@ -237,7 +240,7 @@ export default function DatasetDescription() {
               </div>
 
               <div>
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-lg font-bold text-accent-foreground">
+                <div className="mb-3 font-display text-3xl font-semibold text-brand">
                   03
                 </div>
 
@@ -253,22 +256,22 @@ export default function DatasetDescription() {
               </div>
 
             </div>
-          </Card>
-        </section>
+          </div>
+        </RevealSection>
 
         {/* Dataset Modification */}
-        <section>
+        <RevealSection>
           <SectionHeading
             eyebrow="Research Dataset"
             title="From Original to Research Dataset"
             description="The original IndoDiscourse dataset undergoes several modifications before being used in model development."
           />
 
-          <Card className="p-6">
+          <div>
             <div className="grid gap-6 md:grid-cols-2">
 
               {/* Original Dataset */}
-              <div className="rounded-xl border p-5">
+              <div className="border-t-2 border-foreground/80 pt-5">
                 <Badge>Original Dataset</Badge>
 
                 <h3 className="mt-3 text-lg font-bold">
@@ -291,7 +294,7 @@ export default function DatasetDescription() {
               </div>
 
               {/* Research Dataset */}
-              <div className="rounded-xl border border-primary/40 bg-primary/5 p-5">
+              <div className="border-l-4 border-brand bg-accent/60 p-5 sm:p-6">
                 <Badge tone="primary">Used in This Research</Badge>
 
                 <h3 className="mt-3 text-lg font-bold">
@@ -314,9 +317,9 @@ export default function DatasetDescription() {
               </div>
             </div>
 
-            <div className="mt-6 border-t pt-5">
+            <div className="mt-8 border-t pt-5">
               <p className="text-sm leading-relaxed text-muted-foreground">
-                <strong className="text-foreground">
+                <strong className="mark text-foreground">
                   Important distinction:
                 </strong>{" "}
                 All model training and evaluation experiments in this
@@ -324,12 +327,12 @@ export default function DatasetDescription() {
                 dataset, not the unmodified original dataset.
               </p>
             </div>
-          </Card>
-        </section>
+          </div>
+        </RevealSection>
 
 
         {/* Dataset Features */}
-        <section>
+        <RevealSection>
           <SectionHeading
             eyebrow="Dataset Structure"
             title="Dataset Features"
@@ -378,14 +381,14 @@ export default function DatasetDescription() {
             </div>
           </div>
 
-        </section>
+        </RevealSection>
 
 
         <DatasetVisualizations />
 
 
         {/* Label Distribution
-        <section>
+        <RevealSection>
           <SectionHeading
             eyebrow="Distribution"
             title="Labels and categories"
@@ -458,10 +461,10 @@ export default function DatasetDescription() {
               </Card>
             </div>
           )}
-        </section> */}
+        </RevealSection> */}
 
         {/* Toxicity Categories and Data Splits */}
-        {/* <section className="grid gap-8 lg:grid-cols-2"> */}
+        {/* <RevealSection className="grid gap-8 lg:grid-cols-2"> */}
 
           {/* Stage 2 Categories */}
           {/* <div>
@@ -559,10 +562,10 @@ export default function DatasetDescription() {
               experimental configuration.
             </p>
           </div> */}
-        {/* </section> */}
+        {/* </RevealSection> */}
 
         {/* Annotator Metadata */}
-        {/* <section>
+        {/* <RevealSection>
           <SectionHeading
             eyebrow="Annotator Metadata"
             title="Who labeled the data?"
@@ -604,10 +607,10 @@ export default function DatasetDescription() {
               </Card>
             ))}
           </div>
-        </section> */}
+        </RevealSection> */}
 
         {/* Methodology */}
-        {/* <section> */}
+        {/* <RevealSection> */}
           {/* <SectionHeading
             eyebrow="Methodology"
             title="Data preprocessing and annotation"
@@ -655,11 +658,13 @@ export default function DatasetDescription() {
               <Steps steps={ANNOTATION_STEPS} />
             </Card> */}
           {/* </div> */}
-        {/* </section> */}
+        {/* </RevealSection> */}
 
         
         
 
+
+        <References ids={DATASET_REFS} />
       </div>
     </>
   );

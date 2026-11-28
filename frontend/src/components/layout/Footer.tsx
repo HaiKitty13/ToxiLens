@@ -7,19 +7,22 @@ import { Logo } from './Logo';
 const AUTHORS = [
   {
     name: 'Evelyn Caristy Untariady',
-    email: 'evelyn.untariady@example.com',
+    email: 'evelyn.untariady@binus.ac.id',
   },
   {
     name: 'Audrey Theodora Phang',
-    email: 'audrey.phang@example.com',
+    email: 'audrey.phang@binus.ac.id',
   },
   {
     name: 'Ni Komang Gayatri Kusuma Wardhani',
-    email: 'ni.komang.gayatri@example.com',
+    email: 'ni.wardhani@binus.ac.id',
+  },
+  {
+    name: 'Dr.Ir. Alexander Agung Santoso Gunawan',
+    email: 'aagung@binus.edu',
   },
 ];
 
-const CONTACT_EMAIL = 'research.email@example.com';
 
 export function Footer() {
   return (

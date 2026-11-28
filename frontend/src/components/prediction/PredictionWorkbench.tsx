@@ -12,6 +12,7 @@ import type { MetadataValues, PredictionMode, ModelFamily } from '@/types/api';
 import { MetadataFields } from './MetadataFields';
 import { ModelSelector } from './ModelSelector';
 import { ResultPanel } from './ResultPanel';
+import { VerdictSummary, type Verdict } from './Verdict';
 
 export function PredictionWorkbench() {
   const [category, setCategory] = useState<ModelCategory>('text-only');
@@ -29,7 +30,29 @@ export function PredictionWorkbench() {
   const mode: PredictionMode = category === 'text-only' ? 'text-only' : metadataVariant;
   const fields = useMemo(() => getFieldsForMode(mode), [mode]);
   const errors = useMemo(() => validatePrediction(mode, text, metadata), [mode, text, metadata]);
-  const loading = status === 'loading';
+  const loading = indobertweet.status === 'loading' || nusabert.status === 'loading';
+
+  // Results in the order the cards are shown (IndoBERTweet left, NusaBERT right).
+  const verdicts: Verdict[] = [indobertweet, nusabert]
+    .filter((p) => p.status === 'success' && p.result)
+    .map((p) => (p.result!.label === 'toxic' ? 'toxic' : 'nontoxic'));
+
+  // Switching model type clears old results so they are never mistaken for the new mode's output.
+  const clearResults = () => {
+    indobertweet.reset();
+    nusabert.reset();
+    setSubmitted(false);
+  };
+  const handleCategoryChange = (next: ModelCategory) => {
+    if (next === category) return;
+    setCategory(next);
+    clearResults();
+  };
+  const handleVariantChange = (next: PredictionMode) => {
+    if (next === metadataVariant) return;
+    setMetadataVariant(next);
+    clearResults();
+  };
   const overLimit = text.length > MAX_TEXT_LENGTH;
   const showTextError = (submitted || overLimit) && errors.text;
   const visibleMetadataErrors = submitted ? errors.metadata : {};
@@ -74,13 +97,13 @@ export function PredictionWorkbench() {
 
   return (
     <div className="grid gap-6 lg:items-start">
-      <Card className="p-6">
+      <Card className="border-t-4 border-t-brand bg-background p-6 shadow-lift">
         <form onSubmit={handleSubmit} className="space-y-6" noValidate>
           <ModelSelector
             category={category}
-            onCategoryChange={setCategory}
+            onCategoryChange={handleCategoryChange}
             metadataVariant={metadataVariant}
-            onVariantChange={setMetadataVariant}
+            onVariantChange={handleVariantChange}
           />
 
           <div className="space-y-2">
@@ -110,7 +133,7 @@ export function PredictionWorkbench() {
               aria-invalid={Boolean(showTextError)}
               aria-describedby="input-text-help"
               className={cn(
-                'w-full resize-y rounded-xl border bg-card px-4 py-3 text-sm leading-6 transition-colors',
+                'w-full resize-y rounded-xl border bg-background px-4 py-3 text-sm leading-6 transition-colors',
                 'placeholder:text-muted-foreground/70 hover:border-foreground/30 disabled:opacity-60',
                 showTextError ? 'border-destructive' : 'border-input',
               )}
@@ -152,6 +175,8 @@ export function PredictionWorkbench() {
         </div>
 
       </Card>
+
+      <VerdictSummary verdicts={verdicts} />
 
       <div className="col-span-full w-full min-w-0 grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         <div className="w-full min-w-0">

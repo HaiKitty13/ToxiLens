@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import animate from 'tailwindcss-animate';
 
 // Every color is a semantic token backed by a CSS variable (see src/index.css).
 // The variables hold HSL channels so Tailwind opacity modifiers (bg-primary/10) work.
@@ -18,11 +19,16 @@ const config: Config = {
         background: token('background'),
         foreground: token('foreground'),
         card: { DEFAULT: token('card'), foreground: token('card-foreground') },
+        popover: { DEFAULT: token('card'), foreground: token('card-foreground') },
         primary: { DEFAULT: token('primary'), foreground: token('primary-foreground') },
         secondary: { DEFAULT: token('secondary'), foreground: token('secondary-foreground') },
         muted: { DEFAULT: token('muted'), foreground: token('muted-foreground') },
         accent: { DEFAULT: token('accent'), foreground: token('accent-foreground') },
         destructive: { DEFAULT: token('destructive'), foreground: token('destructive-foreground') },
+        brand: { DEFAULT: token('brand'), foreground: token('brand-foreground') },
+        toxic: { DEFAULT: token('toxic'), soft: token('toxic-soft') },
+        nontoxic: { DEFAULT: token('nontoxic'), soft: token('nontoxic-soft') },
+        highlight: { DEFAULT: token('highlight'), foreground: token('highlight-foreground') },
         success: { DEFAULT: token('success'), foreground: token('success-foreground') },
         warning: { DEFAULT: token('warning'), foreground: token('warning-foreground') },
         border: token('border'),
@@ -31,7 +37,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        display: ['Manrope', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Fraunces', 'Georgia', 'ui-serif', 'serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       borderRadius: {
@@ -66,7 +72,7 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [animate],
 };
 
 export default config;

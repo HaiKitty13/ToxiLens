@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { AlertTriangle, ChevronDown, Loader2, RotateCcw, ScanSearch, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Loader2, RotateCcw, ScanSearch } from 'lucide-react';
+import { VerdictIcon } from './Verdict';
 import { MODES } from '@/config/modes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -22,8 +23,17 @@ interface ResultPanelProps {
 }
 
 export function ResultPanel({ status, result, error, mode, family, onRetry, onNewPrediction }: ResultPanelProps) {
+  const verdict = status === 'success' && result ? (result.label === 'toxic' ? 'toxic' : 'nontoxic') : null;
   return (
-    <Card className="w-full max-w-none min-w-0 h-full min-h-[360px] overflow-hidden" aria-live="polite">
+    <Card
+      className={cn(
+        'h-full min-h-[360px] w-full min-w-0 max-w-none overflow-hidden border-t-4 shadow-lift transition-colors duration-500',
+        verdict === 'toxic' && 'border-toxic/40 border-t-toxic bg-toxic-soft',
+        verdict === 'nontoxic' && 'border-nontoxic/40 border-t-nontoxic bg-nontoxic-soft',
+        !verdict && 'border-t-brand bg-background',
+      )}
+      aria-live="polite"
+    >
       {status === 'idle' && <EmptyState />}
       {status === 'loading' && <LoadingState />}
       {status === 'error' && error && <ErrorState error={error} onRetry={onRetry} />}
@@ -35,7 +45,7 @@ export function ResultPanel({ status, result, error, mode, family, onRetry, onNe
 function EmptyState() {
   return (
     <div className="flex h-full min-h-[360px] flex-col items-center justify-center gap-3 p-8 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
+      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-brand-foreground">
         <ScanSearch className="h-7 w-7" aria-hidden />
       </span>
       <h3 className="text-lg font-bold">No prediction yet</h3>
@@ -49,7 +59,7 @@ function EmptyState() {
 function LoadingState() {
   return (
     <div className="flex h-full min-h-[360px] flex-col items-center justify-center gap-4 p-8 text-center" role="status">
-      <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
+      <Loader2 className="h-8 w-8 animate-spin text-brand" aria-hidden />
       <p className="text-sm font-medium">Analyzing text…</p>
       <div className="w-full max-w-xs space-y-3" aria-hidden>
         <div className="h-3 animate-pulse rounded-full bg-muted" />
@@ -93,13 +103,12 @@ function SuccessState({
 }) {
   const [showRaw, setShowRaw] = useState(false);
   const toxic = result.label === 'toxic';
-  const Icon = toxic ? ShieldAlert : ShieldCheck;
   const hasCategories = result.categories.length > 0;
 
   return (
     <div className="animate-fade-up">
       {/* Verdict */}
-        <div className="border-b px-6 pt-6 pb-4">
+        <div className={cn('border-b px-6 pb-4 pt-6', toxic ? 'border-toxic/20' : 'border-nontoxic/20')}>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h3 className="font-display text-2xl font-bold tracking-tight text-foreground">
@@ -111,7 +120,7 @@ function SuccessState({
             </div>
 
             {mode && (
-              <Badge tone="outline">
+              <Badge tone="outline" className="bg-background">
                 {MODES[mode].shortLabel}
               </Badge>
             )}
@@ -119,21 +128,11 @@ function SuccessState({
         </div>
 
         {/* Verdict */}
-        <div className={cn(
-          'p-6',
-          toxic ? 'bg-destructive/5' : 'bg-success/5'
-        )}>
+        <div className="p-6">
         <div className="flex items-center gap-4">
-          <span
-            className={cn(
-              'flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl',
-              toxic ? 'bg-destructive text-destructive-foreground' : 'bg-success text-success-foreground',
-            )}
-          >
-            <Icon className="h-7 w-7" aria-hidden />
-          </span>
+          <VerdictIcon verdict={toxic ? 'toxic' : 'nontoxic'} />
           <div className="min-w-0">
-            <p className={cn('font-display text-3xl font-extrabold', toxic ? 'text-destructive' : 'text-success')}>
+            <p className={cn('font-display text-3xl font-extrabold', toxic ? 'text-toxic' : 'text-nontoxic')}>
               {toxic ? 'Toxic' : 'Non-Toxic'}
             </p>
             {result.rawLabel.toLowerCase().replace(/[_\s]/g, '-') !== result.label && (
@@ -148,11 +147,11 @@ function SuccessState({
               <span className="font-medium">Confidence</span>
               <span className="font-display text-lg font-bold">{formatPercent(result.confidence)}</span>
             </div>
-            <Progress value={result.confidence} tone={toxic ? 'danger' : 'success'} label="Confidence" />
+            <Progress value={result.confidence} tone={toxic ? 'danger' : 'success'} label="Confidence" className="bg-background" />
             {result.stage1Probabilities.length > 0 && (
               <dl className="grid grid-cols-2 gap-2 pt-2 text-xs">
                 {result.stage1Probabilities.map((p) => (
-                  <div key={p.key} className="rounded-lg bg-card/60 px-3 py-2">
+                  <div key={p.key} className="rounded-lg bg-background px-3 py-2 shadow-soft">
                     <dt className="text-muted-foreground">{p.label}</dt>
                     <dd className="font-medium tabular-nums">{formatPercent(p.score)}</dd>
                   </div>
@@ -164,11 +163,11 @@ function SuccessState({
       </div>
 
       {/* Stage 2 */}
-      <div className="space-y-4 p-6">
+      <div className={cn('space-y-4 border-t p-6', toxic ? 'border-toxic/20' : 'border-nontoxic/20')}>
         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Stage 2 · Toxicity categories</span>
 
         {!hasCategories && (
-          <p className="rounded-lg bg-muted px-3 py-2.5 text-sm text-muted-foreground">
+          <p className="rounded-lg bg-background/80 px-3 py-2.5 text-sm text-muted-foreground">
             {toxic
               ? 'The API did not return category scores for this text.'
               : 'No category analysis was returned. Stage 2 applies to texts classified as toxic.'}
@@ -176,7 +175,7 @@ function SuccessState({
         )}
 
         {hasCategories && !toxic && (
-          <p className="rounded-lg bg-muted px-3 py-2.5 text-sm text-muted-foreground">
+          <p className="rounded-lg bg-background/80 px-3 py-2.5 text-sm text-muted-foreground">
             This text was classified as Non-Toxic. Stage 2 is designed for toxic texts, so the scores below are shown for reference only.
           </p>
         )}
@@ -194,7 +193,7 @@ function SuccessState({
                     </span>
                     <span className="tabular-nums text-muted-foreground">{formatPercent(category.score)}</span>
                   </div>
-                  <Progress value={category.score} tone={detected ? 'danger' : 'muted'} label={category.label} />
+                  <Progress value={category.score} tone={detected ? 'danger' : 'muted'} label={category.label} className="bg-background" />
                 </li>
               );
             })}

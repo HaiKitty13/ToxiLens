@@ -1,7 +1,6 @@
 
 import type { ReactNode } from 'react';
 
-import { Card } from '@/components/ui/Card';
 import { PlaceholderBadge } from '@/components/ui/Badge';
 
 export interface ChartDatum {
@@ -14,12 +13,20 @@ export interface ChartDatum {
 /** Colors for chart series — all theme tokens, so charts follow light/dark mode. */
 export const CHART_COLORS = [
   'hsl(var(--primary))',
-  'hsl(var(--destructive))',
-  'hsl(var(--success))',
-  'hsl(var(--warning))',
-  'hsl(var(--accent-foreground))',
+  'hsl(var(--brand))',
   'hsl(var(--muted-foreground))',
+  'hsl(var(--warning))',
+  'hsl(var(--toxic))',
+  'hsl(var(--nontoxic))',
 ];
+
+/** Toxic / non-toxic always get their own colors; other series use the palette. */
+export function colorFor(name: string, index: number): string {
+  const key = name.toLowerCase().replace(/[\s_-]/g, '');
+  if (key === 'nontoxic') return 'hsl(var(--nontoxic))';
+  if (key === 'toxic') return 'hsl(var(--toxic))';
+  return CHART_COLORS[index % CHART_COLORS.length];
+}
 
 export const tooltipStyle = {
   backgroundColor: 'hsl(var(--card))',
@@ -58,7 +65,7 @@ export function ChartCard({
   children,
 }: ChartCardProps) {
   return (
-    <Card className="p-6">
+    <div className="border-t-2 border-foreground/80 pt-5">
       <div className="mb-5 flex items-start justify-between gap-3">
         <div>
           <h3 className="text-base font-bold">{title}</h3>
@@ -76,7 +83,7 @@ export function ChartCard({
       </div>
 
       {children}
-    </Card>
+    </div>
   );
 }
 

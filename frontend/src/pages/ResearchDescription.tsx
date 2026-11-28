@@ -1,6 +1,7 @@
-import { ArrowDown, ArrowRight, Check, Lightbulb } from 'lucide-react';
-import { Fragment } from 'react';
-import { Card } from '@/components/ui/Card';
+import { AlertTriangle, Check, HelpCircle, Trophy } from 'lucide-react';
+import { CountUp } from '@/components/motion/CountUp';
+import { RevealSection } from '@/components/motion/Reveal';
+import { References, Callout, KeyStats, NumberedColumns, RuledTable, Timeline, type Stat } from '@/components/ui/Editorial';
 import { PageHeader, SectionHeading } from '@/components/ui/PageHeader';
 import {
   APPROACH_COMPARISON,
@@ -14,42 +15,52 @@ import {
   RESEARCH_OBJECTIVES,
   RESEARCH_PROBLEMS,
   TEXT_LEVEL_RESULTS,
-  type ResearchItem,
 } from '@/data/research';
+import { RESEARCH_REFS } from '@/data/references';
 
-function NumberedCards({ items, columns = 'md:grid-cols-3' }: { items: ResearchItem[]; columns?: string }) {
-  return (
-    <div className={`grid gap-4 ${columns}`}>
-      {items.map((item, i) => (
-        <Card key={item.title} className="p-6">
-          <span className="font-display text-3xl font-extrabold text-primary/40">{String(i + 1).padStart(2, '0')}</span>
-          <h3 className="mt-3 font-bold">{item.title}</h3>
-          <p className="mt-2 text-sm text-muted-foreground">{item.body}</p>
-        </Card>
-      ))}
-    </div>
-  );
-}
+const HEADLINE_STATS: Stat[] = [
+  { value: 28477, label: 'Texts', hint: 'IndoDiscourse samples' },
+  { value: 32, label: 'Annotators', hint: 'With demographic profiles' },
+  { value: 12, label: 'Configurations', hint: '3 strategies × 2 models × 2 stages' },
+  { value: 0.67, decimals: 2, label: 'Final F1 (toxic)', hint: 'IndoBERTweet text-only, Stage 1' },
+];
 
 const STRATEGY_HEADERS = ['Text-only', 'Selected metadata', 'Full metadata'];
 
-const fmt = (n: number) => n.toFixed(4);
-
-/** Highlights the highest value in a row of strategy scores. */
+/** Score cells; the best score in the row gets a marker highlight. */
 function ScoreCells({ values }: { values: number[] }) {
   const max = Math.max(...values);
   return (
     <>
       {values.map((v, i) => (
-        <td key={i} className={`px-4 py-3 tabular-nums ${v === max ? 'font-semibold text-primary' : 'text-muted-foreground'}`}>
-          {fmt(v)}
+        <td key={i} className="tabular-nums">
+          <span className={v === max ? 'mark font-semibold text-foreground' : 'text-muted-foreground'}>
+            <CountUp value={v} decimals={4} />
+          </span>
         </td>
       ))}
     </>
   );
 }
 
+function StrategyHead({ first }: { first: string[] }) {
+  return (
+    <thead>
+      <tr>
+        {first.map((h) => (
+          <th key={h}>{h}</th>
+        ))}
+        {STRATEGY_HEADERS.map((h) => (
+          <th key={h}>{h}</th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
 export default function ResearchDescription() {
+  const [lead, ...rest] = RESEARCH_BACKGROUND;
+
   return (
     <>
       <PageHeader
@@ -58,183 +69,154 @@ export default function ResearchDescription() {
         description="The academic motivation behind ToxiLens: comparing text-only and annotator-metadata strategies for classifying toxic content in Indonesian on the IndoDiscourse dataset."
       />
 
-      <div className="container space-y-20 py-12 sm:py-16">
+      <div className="container space-y-24 py-12 sm:py-16">
+        <RevealSection className="space-y-10">
+          <KeyStats stats={HEADLINE_STATS} />
+          <Callout label="Central question" icon={HelpCircle}>
+            Does giving a model the <span className="mark">annotator’s background</span> help it capture minority judgments that
+            majority voting hides?
+          </Callout>
+        </RevealSection>
 
-        <section>
+        <RevealSection>
           <SectionHeading eyebrow="Background" title="Research background" />
-          <div className="grid gap-4 md:grid-cols-2">
-            {RESEARCH_BACKGROUND.map((p) => (
-              <Card key={p} className="p-6">
-                <p className="text-muted-foreground">{p}</p>
-              </Card>
+          <p className="max-w-3xl font-display text-xl leading-relaxed sm:text-2xl">{lead}</p>
+          <div className="mt-8 gap-10 text-muted-foreground md:columns-2 [&>p]:mb-5 [&>p]:break-inside-avoid [&>p]:leading-relaxed">
+            {rest.map((p) => (
+              <p key={p}>{p}</p>
             ))}
           </div>
-        </section>
+        </RevealSection>
 
-        <section>
+        <RevealSection>
           <SectionHeading eyebrow="Problems" title="Research questions" />
-          <NumberedCards items={RESEARCH_PROBLEMS} />
-        </section>
+          <NumberedColumns items={RESEARCH_PROBLEMS} />
+        </RevealSection>
 
-        <section>
+        <RevealSection>
           <SectionHeading eyebrow="Objectives" title="Research objectives" />
-          <NumberedCards items={RESEARCH_OBJECTIVES} />
-        </section>
+          <NumberedColumns items={RESEARCH_OBJECTIVES} />
+        </RevealSection>
 
-        <section>
+        <RevealSection>
           <SectionHeading eyebrow="Methodology" title="Research methodology" />
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-stretch">
-            {RESEARCH_METHOD_STEPS.map((step, i) => (
-              <Fragment key={step.title}>
-                <Card className="flex-1 p-5">
-                  <span className="text-xs font-semibold text-primary">Step {i + 1}</span>
-                  <h3 className="mt-1 font-bold">{step.title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
-                </Card>
-                {i < RESEARCH_METHOD_STEPS.length - 1 && (
-                  <>
-                    <ArrowDown className="mx-auto h-5 w-5 shrink-0 text-muted-foreground lg:hidden" aria-hidden />
-                    <ArrowRight className="hidden h-5 w-5 shrink-0 self-center text-muted-foreground lg:block" aria-hidden />
-                  </>
-                )}
-              </Fragment>
+          <Timeline steps={RESEARCH_METHOD_STEPS} />
+        </RevealSection>
+
+        <RevealSection className="grid gap-10 lg:grid-cols-[1fr_1.4fr]">
+          <SectionHeading eyebrow="Motivation" title="Why include annotator metadata?" className="mb-0" />
+          <ul className="divide-y border-y">
+            {METADATA_MOTIVATION.map((m) => (
+              <li key={m} className="flex gap-3 py-4">
+                <Check className="mt-1 h-4 w-4 shrink-0 text-brand" aria-hidden />
+                <span className="text-muted-foreground">{m}</span>
+              </li>
             ))}
-          </div>
-        </section>
+          </ul>
+        </RevealSection>
 
-        <section>
-          <SectionHeading eyebrow="Motivation" title="Why include annotator metadata?" />
-          <Card className="p-6">
-            <ul className="space-y-3">
-              {METADATA_MOTIVATION.map((m) => (
-                <li key={m} className="flex gap-3">
-                  <Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden />
-                  <span className="text-muted-foreground">{m}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </section>
-
-        <section>
+        <RevealSection>
           <SectionHeading
             eyebrow="Strategies"
             title="Three modeling strategies"
             description="The strategies differ in what one data row represents, which label is used for training, and what the model receives as input."
           />
-          <Card className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">Aspect</th>
-                  {STRATEGY_HEADERS.map((h) => (
-                    <th key={h} className="px-4 py-3 font-medium">{h}</th>
-                  ))}
+          <RuledTable>
+            <StrategyHead first={['Aspect']} />
+            <tbody>
+              {APPROACH_COMPARISON.map((row) => (
+                <tr key={row.aspect}>
+                  <td className="font-medium">{row.aspect}</td>
+                  <td className="text-muted-foreground">{row.textOnly}</td>
+                  <td className="text-muted-foreground">{row.selected}</td>
+                  <td className="text-muted-foreground">{row.full}</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y">
-                {APPROACH_COMPARISON.map((row) => (
-                  <tr key={row.aspect}>
-                    <td className="px-4 py-3 font-medium">{row.aspect}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{row.textOnly}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{row.selected}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{row.full}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-        </section>
+              ))}
+            </tbody>
+          </RuledTable>
+        </RevealSection>
 
-        <section>
-          <SectionHeading eyebrow="Contributions" title="Research contributions" />
-          <NumberedCards items={RESEARCH_CONTRIBUTIONS} columns="sm:grid-cols-2 lg:grid-cols-4" />
-        </section>
-
-        <section>
+        <RevealSection className="space-y-12">
           <SectionHeading
             eyebrow="Results"
             title="Performance at the text level"
-            description="Test-set scores for every strategy. Stage 1 reports the toxic-class F1 and macro-F1; Stage 2 reports macro-F1 over the five toxicity types. The highest score in each row is highlighted."
+            description="Test-set scores for every strategy. Stage 1 reports the toxic-class F1 and macro-F1; Stage 2 reports macro-F1 over the five toxicity types. The best score in each row is highlighted."
+            className="mb-0"
           />
-          <Card className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">Stage</th>
-                  <th className="px-4 py-3 font-medium">Model</th>
-                  <th className="px-4 py-3 font-medium">Metric</th>
-                  {STRATEGY_HEADERS.map((h) => (
-                    <th key={h} className="px-4 py-3 font-medium">{h}</th>
-                  ))}
+          <RuledTable>
+            <StrategyHead first={['Stage', 'Model', 'Metric']} />
+            <tbody>
+              {TEXT_LEVEL_RESULTS.map((r) => (
+                <tr key={`${r.stage}-${r.model}-${r.metric}`}>
+                  <td className="font-medium">{r.stage}</td>
+                  <td>{r.model}</td>
+                  <td className="text-muted-foreground">{r.metric}</td>
+                  <ScoreCells values={[r.textOnly, r.selected, r.full]} />
                 </tr>
-              </thead>
-              <tbody className="divide-y">
-                {TEXT_LEVEL_RESULTS.map((r) => (
-                  <tr key={`${r.stage}-${r.model}-${r.metric}`}>
-                    <td className="px-4 py-3 font-medium">{r.stage}</td>
-                    <td className="px-4 py-3">{r.model}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{r.metric}</td>
-                    <ScoreCells values={[r.textOnly, r.selected, r.full]} />
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
+              ))}
+            </tbody>
+          </RuledTable>
 
-          <h3 className="mb-3 mt-10 text-lg font-bold">Minority-judgment subset</h3>
-          <p className="mb-4 max-w-2xl text-sm text-muted-foreground">
-            Stage 1 accuracy on judgments that differ from a text’s majority label: the most direct test of whether metadata helps the model predict views the majority vote hides.
-          </p>
-          <Card className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">Evaluation level</th>
-                  <th className="px-4 py-3 font-medium">Model</th>
-                  {STRATEGY_HEADERS.map((h) => (
-                    <th key={h} className="px-4 py-3 font-medium">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y">
+          <div>
+            <h3 className="text-xl font-semibold">Minority-judgment subset</h3>
+            <p className="mb-5 mt-2 max-w-2xl text-sm text-muted-foreground">
+              Stage 1 accuracy on judgments that differ from a text’s majority label: the most direct test of whether metadata helps the
+              model predict views the majority vote hides.
+            </p>
+            <RuledTable>
+              <StrategyHead first={['Evaluation level', 'Model']} />
+              <tbody>
                 {MINORITY_RESULTS.map((r) => (
                   <tr key={`${r.level}-${r.model}`}>
-                    <td className="px-4 py-3 font-medium">{r.level}</td>
-                    <td className="px-4 py-3">{r.model}</td>
+                    <td className="font-medium">{r.level}</td>
+                    <td>{r.model}</td>
                     <ScoreCells values={[r.textOnly, r.selected, r.full]} />
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </Card>
-        </section>
-
-        <section>
-          <SectionHeading eyebrow="Findings" title="Conclusions" />
-          <Card className="p-6">
-            <ul className="space-y-3">
-              {RESEARCH_FINDINGS.map((f) => (
-                <li key={f} className="flex gap-3">
-                  <Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden />
-                  <span className="text-muted-foreground">{f}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </section>
-
-        <section>
-          <SectionHeading eyebrow="Future work" title="Suggestions for further research" />
-          <div className="grid gap-4 md:grid-cols-3">
-            {FUTURE_WORK.map((s) => (
-              <Card key={s} className="p-6">
-                <Lightbulb className="h-5 w-5 text-primary" aria-hidden />
-                <p className="mt-3 text-sm text-muted-foreground">{s}</p>
-              </Card>
-            ))}
+            </RuledTable>
           </div>
-        </section>
+
+          <Callout label="Read with care" icon={AlertTriangle}>
+            Full metadata wins, but all ten attributes give <span className="mark">every annotator a unique profile</span>. The model can
+            memorize individuals instead of learning group patterns, so the gain may not carry over to new annotators.
+          </Callout>
+        </RevealSection>
+
+        <RevealSection className="space-y-10">
+          <SectionHeading eyebrow="Findings" title="Conclusions" className="mb-0" />
+          <Callout label="Final model" icon={Trophy}>
+            <span className="mark">IndoBERTweet, text-only</span>: toxic-class F1 <strong className="font-semibold">0.67</strong> in Stage 1
+            and macro-F1 <strong className="font-semibold">0.54</strong> in Stage 2, and it classifies new text with no annotator
+            information.
+          </Callout>
+          <ol className="grid gap-x-10 md:grid-cols-2">
+            {RESEARCH_FINDINGS.map((f, i) => (
+              <li key={f} className="flex gap-4 border-t py-5">
+                <span className="font-display text-sm font-semibold tabular-nums text-brand">{String(i + 1).padStart(2, '0')}</span>
+                <span className="text-muted-foreground">{f}</span>
+              </li>
+            ))}
+          </ol>
+        </RevealSection>
+
+        <RevealSection>
+          <SectionHeading eyebrow="Contributions" title="Research contributions" />
+          <NumberedColumns items={RESEARCH_CONTRIBUTIONS} columns="sm:grid-cols-2 lg:grid-cols-4" />
+        </RevealSection>
+
+        <RevealSection className="grid gap-10 lg:grid-cols-[1fr_1.4fr]">
+          <SectionHeading eyebrow="Future work" title="Suggestions for further research" className="mb-0" />
+          <ul className="divide-y border-y">
+            {FUTURE_WORK.map((s) => (
+              <li key={s} className="py-4 text-muted-foreground">
+                {s}
+              </li>
+            ))}
+          </ul>
+        </RevealSection>
+
+        <References ids={RESEARCH_REFS} />
       </div>
     </>
   );

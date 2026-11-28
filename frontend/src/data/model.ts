@@ -4,7 +4,7 @@ import { Brain, FileText, Layers, MapPin, ScanText, Tags } from 'lucide-react';
 /** Static content for the Model Description page. */
 
 export const SYSTEM_OVERVIEW =
-  'ToxiLens detects toxic language in Indonesian text with a two-stage hierarchical pipeline built on BERT-based encoders. Stage 1 decides whether a text is toxic; Stage 2 identifies which of five toxicity types it contains. Each encoder is trained with three strategies: text-only, selected metadata (segmented domicile), and full metadata.';
+  'ToxiLens detects toxic language in Indonesian text with a two-stage hierarchical pipeline built on BERT-based encoders (Devlin et al., 2019). Stage 1 decides whether a text is toxic; Stage 2 identifies which of five toxicity types it contains. Each encoder is trained with three strategies: text-only, selected metadata (segmented domicile), and full metadata.';
 
 export interface PipelineNode {
   id: string;
@@ -90,7 +90,7 @@ export const VARIANTS: VariantInfo[] = [
 ];
 
 export const METADATA_INCORPORATION = {
-  intro: 'BERT accepts two text segments in one input, separated by a [SEP] token. Metadata strategies use this to pass annotator attributes alongside the text.',
+  intro: 'BERT accepts two text segments in one input, separated by a [SEP] token. Metadata strategies use this to pass annotator attributes alongside the text (Devlin et al., 2019).',
   steps: [
     'Annotator metadata is written as text and placed in the first input segment.',
     'The text to classify is placed in the second segment, after the [SEP] token.',
@@ -108,19 +108,19 @@ export const ARCHITECTURE_CARDS: ArchitectureCard[] = [
   {
     title: 'IndoBERTweet',
     checkpoint: 'indolem/indobertweet-base-uncased',
-    body: 'The first large pretrained model for Indonesian Twitter text (Koto et al., 2021). It continues IndoBERT pre-training on 26 million Indonesian tweets and uses a domain-specific vocabulary of 31,984 WordPiece tokens, so slang, abbreviations, and informal terms are represented well. BERT-base architecture: 12 layers, hidden size 768, 12 attention heads.',
+    body: 'The first large pretrained model for Indonesian Twitter text (Koto et al., 2021). It continues IndoBERT pre-training on 26 million Indonesian tweets, a domain-adaptive approach that consistently improves downstream tasks (Gururangan et al., 2020), and uses a domain-specific vocabulary of 31,984 WordPiece tokens, so slang, abbreviations, and informal terms are represented well. BERT-base architecture: 12 layers, hidden size 768, 12 attention heads.',
   },
   {
     title: 'NusaBERT',
     checkpoint: 'LazarusNLP/NusaBERT-base',
-    body: 'A multilingual model for Indonesia’s language diversity (Wongso et al., 2025). It continues IndoBERT pre-training on about 28.4 million documents in 13 languages, including Indonesian, Javanese, Sundanese, Acehnese, Minangkabau, Banjar, and Balinese, and expands the vocabulary from 30,521 to 32,032 tokens. The base variant has about 111 million parameters.',
+    body: 'A multilingual model for Indonesia’s language diversity, where speakers often mix Indonesian with regional and foreign languages (Aji et al., 2022; Wongso et al., 2025). It continues IndoBERT pre-training on about 28.4 million documents in 13 languages, including Indonesian, Javanese, Sundanese, Acehnese, Minangkabau, Banjar, and Balinese, and expands the vocabulary from 30,521 to 32,032 tokens. The base variant has about 111 million parameters.',
   },
 ];
 
 export const ENCODER_STEPS: { title: string; detail: string }[] = [
   { title: 'Tokenization', detail: 'WordPiece splits text into subword tokens, with [CLS] at the start and [SEP] between segments.' },
   { title: 'Embeddings', detail: 'Token, segment, and position embeddings are summed into the input representation.' },
-  { title: 'Transformer layers', detail: '12 bidirectional self-attention layers build context-aware representations.' },
+  { title: 'Transformer layers', detail: '12 bidirectional self-attention encoder layers (Vaswani et al., 2017) build context-aware representations.' },
   { title: 'Classification heads', detail: 'The [CLS] representation produces the Stage 1 and Stage 2 predictions.' },
 ];
 

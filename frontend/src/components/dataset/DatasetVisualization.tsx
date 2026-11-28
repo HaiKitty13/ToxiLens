@@ -7,6 +7,7 @@ import { SectionHeading } from '@/components/ui/PageHeader';
 
 import { useDatasetVisualizations } from '@/hooks/useDatasetVisualization';
 import { humanize } from '@/lib/utils';
+import { RevealSection } from '@/components/motion/Reveal';
 
 function LoadingCards() {
   return (
@@ -29,7 +30,7 @@ function EmptyChart({
   description: string;
 }) {
   return (
-    <Card className="flex min-h-64 flex-col items-center justify-center p-6 text-center">
+    <div className="flex min-h-64 flex-col items-center justify-center border-y border-dashed p-6 text-center">
       <PlaceholderBadge>Data Unavailable</PlaceholderBadge>
 
       <h3 className="mt-3 font-semibold">{title}</h3>
@@ -37,7 +38,7 @@ function EmptyChart({
       <p className="mt-1 max-w-xs text-sm text-muted-foreground">
         {description}
       </p>
-    </Card>
+    </div>
   );
 }
 
@@ -49,7 +50,7 @@ function ErrorState({
   onRetry: () => void;
 }) {
   return (
-    <Card className="p-6">
+    <div className="border-t-2 border-foreground/80 pt-5">
       <PlaceholderBadge>Connection Error</PlaceholderBadge>
 
       <h3 className="mt-3 font-semibold">
@@ -67,7 +68,7 @@ function ErrorState({
       >
         Try Again
       </button>
-    </Card>
+    </div>
   );
 }
 
@@ -77,7 +78,7 @@ export default function DatasetVisualizations() {
 
   if (loading) {
     return (
-      <section className="space-y-6">
+      <RevealSection className="space-y-6">
         <SectionHeading
           eyebrow="Dataset Analytics"
           title="Label distribution"
@@ -85,13 +86,13 @@ export default function DatasetVisualizations() {
         />
 
         <LoadingCards />
-      </section>
+      </RevealSection>
     );
   }
 
   if (error || !data) {
     return (
-      <section className="space-y-6">
+      <RevealSection className="space-y-6">
         <SectionHeading
           eyebrow="Dataset Analytics"
           title="Label distribution"
@@ -102,7 +103,7 @@ export default function DatasetVisualizations() {
           error={error ?? 'Dataset data is unavailable.'}
           onRetry={refetch}
         />
-      </section>
+      </RevealSection>
     );
   }
 
@@ -145,7 +146,7 @@ export default function DatasetVisualizations() {
   return (
     <div className="space-y-12">
       {/* Stage 1 */}
-      <section className="space-y-6">
+      <RevealSection className="space-y-6">
         <SectionHeading
           eyebrow="Stage 1 — Binary Classification"
           title="Toxicity distribution"
@@ -213,7 +214,7 @@ export default function DatasetVisualizations() {
                   </div>
                 </div>
               </div>
-            </Card> */}
+            </div> */}
           </div>
         ) : (
           <EmptyChart
@@ -221,10 +222,10 @@ export default function DatasetVisualizations() {
             description="No tweet-level toxicity distribution is available."
           />
         )}
-      </section>
+      </RevealSection>
 
       {/* Stage 2 */}
-      <section className="space-y-6">
+      <RevealSection className="space-y-6">
         <SectionHeading
           eyebrow="Stage 2 — Multi-label Classification"
           title="Toxicity category distribution"
@@ -252,7 +253,7 @@ export default function DatasetVisualizations() {
             description="No tweet-level toxicity category distribution is available."
           />
         )}
-      </section>
+      </RevealSection>
     </div>
   );
 }
