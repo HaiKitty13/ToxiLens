@@ -20,7 +20,7 @@ import { RESEARCH_REFS } from '@/data/references';
 
 const HEADLINE_STATS: Stat[] = [
   { value: 28477, label: 'Texts', hint: 'IndoDiscourse samples' },
-  { value: 32, label: 'Annotators', hint: 'With demographic profiles' },
+  { value: 34, label: 'Annotators', hint: 'With demographic profiles' },
   { value: 12, label: 'Configurations', hint: '3 strategies × 2 models × 2 stages' },
   { value: 0.67, decimals: 2, label: 'Final F1 (toxic)', hint: 'IndoBERTweet text-only, Stage 1' },
 ];

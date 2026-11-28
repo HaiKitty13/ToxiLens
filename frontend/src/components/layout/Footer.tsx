@@ -32,7 +32,7 @@ export function Footer() {
         <div className="max-w-sm space-y-3">
           <Logo />
           <p className="text-sm text-muted-foreground">
-            Machine learning-based Indonesian toxicity detection,
+            Indonesian toxicity detection,
             developed for academic research purposes.
           </p>
         </div>
