@@ -2,8 +2,7 @@
 
 Indonesian toxicity detection web app using a **two-stage classification** pipeline built on **IndoBERTweet** and **NusaBERT**, with optional annotator metadata (e.g. domicile) as model input.
 
-🌐 **Live demo:** [ToxiLens Web App](<FRONTEND_DEPLOYMENT_URL>)
-🔌 **API:** [ToxiLens API Docs](<BACKEND_DEPLOYMENT_URL>/docs)
+🌐 **Live demo:** [ToxiLens Web App](<https://toxilens-frontend-production.up.railway.app/>)
 
 ## About
 
