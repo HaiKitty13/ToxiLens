@@ -28,6 +28,7 @@ export function PredictionWorkbench() {
   const [analyzedText, setAnalyzedText] = useState<string | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
   const prediction = usePrediction();
 
   const errors = useMemo(() => validatePrediction(text), [text]);
@@ -52,6 +53,11 @@ export function PredictionWorkbench() {
     const trimmed = value.trim();
     setAnalyzedText(trimmed);
     void prediction.submit(trimmed);
+    // Below lg the results sit under the form; bring them into view (also closes the mobile keyboard).
+    if (!window.matchMedia('(min-width: 1024px)').matches) {
+      textareaRef.current?.blur();
+      requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
   };
 
   const run = () => {
@@ -78,8 +84,8 @@ export function PredictionWorkbench() {
   const loadText = (value: string, autoRun = false) => {
     setText(value);
     setSubmitted(false);
-    textareaRef.current?.focus();
     if (autoRun) runOn(value);
+    else textareaRef.current?.focus();
   };
 
   const handleClear = () => {
@@ -89,12 +95,12 @@ export function PredictionWorkbench() {
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
       {/* Input */}
-      <div className="space-y-4 lg:sticky lg:top-20">
-        <Card className="border-t-4 border-t-brand bg-background p-5 shadow-lift">
+      <div className="min-w-0 space-y-4 lg:sticky lg:top-20">
+        <Card className="border-t-4 border-t-brand bg-background p-4 shadow-lift sm:p-5">
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label htmlFor="input-text" className="text-sm font-semibold">
                 Text to analyze
               </label>
@@ -112,7 +118,7 @@ export function PredictionWorkbench() {
                 id="input-text"
                 ref={textareaRef}
                 value={text}
-                rows={6}
+                rows={5}
                 disabled={loading}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -199,20 +205,22 @@ export function PredictionWorkbench() {
       </div>
 
       {/* Results */}
-      <ResultPanel
-        status={prediction.status}
-        result={prediction.result}
-        error={prediction.error}
-        stale={stale}
-        onRetry={() => runOn(stale ? text : analyzedText ?? text)}
-      />
+      <div ref={resultsRef} className="min-w-0 scroll-mt-20">
+        <ResultPanel
+          status={prediction.status}
+          result={prediction.result}
+          error={prediction.error}
+          stale={stale}
+          onRetry={() => runOn(stale ? text : analyzedText ?? text)}
+        />
+      </div>
     </div>
   );
 }
 
 function RecentList({ items, disabled, onPick }: { items: HistoryItem[]; disabled: boolean; onPick: (text: string) => void }) {
   return (
-    <Card className="bg-background p-4">
+    <Card className="min-w-0 bg-background p-4">
       <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         <History className="h-3.5 w-3.5" aria-hidden />
         Recent
@@ -220,13 +228,13 @@ function RecentList({ items, disabled, onPick }: { items: HistoryItem[]; disable
       <ul className="space-y-1">
         <AnimatePresence initial={false}>
           {items.map((item) => (
-            <motion.li key={item.text} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>
+            <motion.li key={item.text} layout className="min-w-0" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => onPick(item.text)}
                 title="Run this text again"
-                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent disabled:opacity-50"
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm sm:py-1.5 transition-colors hover:bg-accent disabled:opacity-50"
               >
                 <span className={cn('h-2 w-2 shrink-0 rounded-full', item.label === 'toxic' ? 'bg-toxic' : 'bg-nontoxic')} aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{item.text}</span>

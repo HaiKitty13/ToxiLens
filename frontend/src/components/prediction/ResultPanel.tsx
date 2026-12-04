@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/Card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import { CATEGORY_HIGHLIGHT_THRESHOLD } from '@/config/api';
 import { useCountUp } from '@/hooks/useCountUp';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { cn, formatPercent } from '@/lib/utils';
 import type { ApiError } from '@/services/api';
 import type { PredictionResult, RequestStatus } from '@/types/api';
@@ -75,8 +76,8 @@ export function ResultPanel({ status, result, error, stale, onRetry }: ResultPan
         {status === 'success' && result && (
           <motion.div key={`success-${result.label}-${result.confidence}`} {...fade} className="space-y-4">
             {stale && (
-              <p className="flex items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
-                <span>The text has changed since this result. Run the model again to update it.</span>
+              <p className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
+                <span className="min-w-0 flex-1 basis-48">The text has changed since this result. Run the model again to update it.</span>
                 <Button variant="outline" size="sm" onClick={onRetry} className="h-7 shrink-0 bg-background">
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden />
                   Re-run
@@ -110,11 +111,11 @@ function Pipeline({ stage, toxic }: { stage: number; toxic: boolean }) {
   return (
     <ol className="flex items-center gap-2 text-xs" aria-label="Prediction pipeline">
       {steps.map((step, i) => (
-        <li key={step.label} className="flex flex-1 items-center gap-2">
+        <li key={step.label} className="flex min-w-0 flex-1 items-center gap-2">
           <motion.span
             layout
             className={cn(
-              'flex flex-1 items-center gap-2 rounded-full border px-3 py-1.5 transition-colors',
+              'flex min-w-0 flex-1 items-center gap-2 rounded-full border px-2.5 py-1.5 transition-colors sm:px-3',
               step.state === 'done' && (i === 0 && !toxic ? 'border-nontoxic/40 bg-nontoxic-soft' : 'border-toxic/40 bg-toxic-soft'),
               step.state === 'active' && 'border-brand/50 bg-accent',
               step.state === 'skipped' && 'border-dashed text-muted-foreground',
@@ -158,7 +159,7 @@ function StatusCard({ icon, title, children, action, tone = 'brand' }: {
   tone?: 'brand' | 'destructive';
 }) {
   return (
-    <Card className={cn('flex flex-col gap-4 border-t-4 bg-background p-5 shadow-lift sm:flex-row sm:items-center', tone === 'brand' ? 'border-t-brand' : 'border-t-destructive')}>
+    <Card className={cn('flex flex-col gap-3 border-t-4 bg-background p-4 shadow-lift sm:flex-row sm:items-center sm:gap-4 sm:p-5', tone === 'brand' ? 'border-t-brand' : 'border-t-destructive')}>
       <span
         className={cn(
           'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
@@ -233,12 +234,12 @@ function VerdictCard({ result }: { result: PredictionResult }) {
   return (
     <Card
       className={cn(
-        'flex items-center gap-5 border-t-4 p-5 shadow-lift',
+        'flex items-center gap-4 border-t-4 p-4 shadow-lift sm:gap-5 sm:p-5',
         toxic ? 'border-toxic/40 border-t-toxic bg-toxic-soft' : 'border-nontoxic/40 border-t-nontoxic bg-nontoxic-soft',
       )}
     >
       {result.confidence !== null && (
-        <div className="relative h-28 w-28 shrink-0">
+        <div className="relative h-24 w-24 shrink-0 sm:h-28 sm:w-28">
           <ChartContainer config={config} className="aspect-square h-full w-full">
             <RadialBarChart
               data={[{ key: 'confidence', value: confidence * 100, fill: 'var(--color-confidence)' }]}
@@ -252,23 +253,23 @@ function VerdictCard({ result }: { result: PredictionResult }) {
             </RadialBarChart>
           </ChartContainer>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span ref={countRef} className="font-display text-2xl font-extrabold tabular-nums leading-none">
+            <span ref={countRef} className="font-display text-xl font-extrabold tabular-nums leading-none sm:text-2xl">
               {formatPercent(confidence, 0)}
             </span>
-            <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">confidence</span>
+            <span className="mt-1 text-[9px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[10px]">confidence</span>
           </div>
         </div>
       )}
 
       <div className="min-w-0 flex-1 space-y-2">
         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Stage 1 · Verdict</span>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <VerdictIcon verdict={toxic ? 'toxic' : 'nontoxic'} size="sm" />
-          <p className={cn('font-display text-3xl font-extrabold leading-none', toxic ? 'text-toxic' : 'text-nontoxic')}>
+          <p className={cn('font-display text-2xl font-extrabold leading-none sm:text-3xl', toxic ? 'text-toxic' : 'text-nontoxic')}>
             {toxic ? 'Toxic' : 'Non-Toxic'}
           </p>
         </div>
-        <p className="text-sm text-muted-foreground">
+        <p className="hidden text-sm text-muted-foreground min-[400px]:block">
           {toxic
             ? 'The model found harmful language. The categories below show which kinds.'
             : 'The model found no harmful language in this text.'}
@@ -305,9 +306,10 @@ function CategoryCard({ result }: { result: PredictionResult }) {
   }));
   const detected = data.filter((d) => d.detected);
   const threshold = CATEGORY_HIGHLIGHT_THRESHOLD * 100;
+  const wide = useMediaQuery('(min-width: 640px)');
 
   return (
-    <Card className="space-y-4 bg-background p-5 shadow-lift">
+    <Card className="space-y-4 bg-background p-4 shadow-lift sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Stage 2 · Toxicity categories</span>
@@ -340,16 +342,16 @@ function CategoryCard({ result }: { result: PredictionResult }) {
       {data.length === 0 ? (
         <p className="text-sm text-muted-foreground">The API did not return category scores for this text.</p>
       ) : (
-        <ChartContainer config={categoryConfig} className="aspect-auto h-[200px] w-full">
-          <BarChart data={data} layout="vertical" margin={{ left: 0, right: 44, top: 4, bottom: 0 }} barCategoryGap={6}>
+        <ChartContainer config={categoryConfig} className="aspect-auto h-[190px] w-full sm:h-[210px]">
+          <BarChart data={data} layout="vertical" margin={{ left: 0, right: wide ? 44 : 38, top: 14, bottom: 0 }} barCategoryGap={6}>
             <XAxis type="number" domain={[0, 100]} hide />
             <YAxis
               type="category"
               dataKey="label"
-              width={118}
+              width={wide ? 118 : 96}
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 12 }}
+              tick={{ fontSize: wide ? 12 : 11 }}
             />
             <ChartTooltip
               cursor={false}
@@ -388,7 +390,7 @@ function CategoryCard({ result }: { result: PredictionResult }) {
       )}
 
       <p className="text-xs text-muted-foreground">
-        A category counts as detected when its probability is at least {threshold}% (dashed line). Hover a bar for the exact value.
+        A category counts as detected when its probability is at least {threshold}% (dashed line). Hover or tap a bar for the exact value.
       </p>
     </Card>
   );
