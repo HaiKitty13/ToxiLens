@@ -7,6 +7,7 @@ import {
   APPROACH_COMPARISON,
   FUTURE_WORK,
   METADATA_MOTIVATION,
+  LLM_COMPARISON,
   MINORITY_RESULTS,
   RESEARCH_BACKGROUND,
   RESEARCH_CONTRIBUTIONS,
@@ -20,7 +21,7 @@ import { RESEARCH_REFS } from '@/data/references';
 
 const HEADLINE_STATS: Stat[] = [
   { value: 28477, label: 'Texts', hint: 'IndoDiscourse samples' },
-  { value: 34, label: 'Annotators', hint: 'With demographic profiles' },
+  { value: 32, label: 'Annotators', hint: '29 original + 3 re-annotators' },
   { value: 12, label: 'Configurations', hint: '3 strategies × 2 models × 2 stages' },
   { value: 0.67, decimals: 2, label: 'Final F1 (toxic)', hint: 'IndoBERTweet text-only, Stage 1' },
 ];
@@ -28,14 +29,14 @@ const HEADLINE_STATS: Stat[] = [
 const STRATEGY_HEADERS = ['Text-only', 'Selected metadata', 'Full metadata'];
 
 /** Score cells; the best score in the row gets a marker highlight. */
-function ScoreCells({ values }: { values: number[] }) {
+function ScoreCells({ values, decimals = 4 }: { values: number[]; decimals?: number }) {
   const max = Math.max(...values);
   return (
     <>
       {values.map((v, i) => (
         <td key={i} className="tabular-nums">
           <span className={v === max ? 'mark font-semibold text-foreground' : 'text-muted-foreground'}>
-            <CountUp value={v} decimals={4} />
+            <CountUp value={v} decimals={decimals} />
           </span>
         </td>
       ))}
@@ -90,12 +91,12 @@ export default function ResearchDescription() {
 
         <RevealSection>
           <SectionHeading eyebrow="Problems" title="Research questions" />
-          <NumberedColumns items={RESEARCH_PROBLEMS} />
+          <NumberedColumns items={RESEARCH_PROBLEMS} columns="sm:grid-cols-2 lg:grid-cols-4" />
         </RevealSection>
 
         <RevealSection>
           <SectionHeading eyebrow="Objectives" title="Research objectives" />
-          <NumberedColumns items={RESEARCH_OBJECTIVES} />
+          <NumberedColumns items={RESEARCH_OBJECTIVES} columns="sm:grid-cols-2 lg:grid-cols-4" />
         </RevealSection>
 
         <RevealSection>
@@ -171,6 +172,32 @@ export default function ResearchDescription() {
                     <td className="font-medium">{r.level}</td>
                     <td>{r.model}</td>
                     <ScoreCells values={[r.textOnly, r.selected, r.full]} />
+                  </tr>
+                ))}
+              </tbody>
+            </RuledTable>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold">Best model vs. an LLM</h3>
+            <p className="mb-5 mt-2 max-w-2xl text-sm text-muted-foreground">
+              IndoBERTweet text-only against GPT-6 Luna used zero-shot (no training, no examples) on the same test texts and labels.
+            </p>
+            <RuledTable>
+              <thead>
+                <tr>
+                  <th>Stage</th>
+                  <th>Metric</th>
+                  <th>IndoBERTweet</th>
+                  <th>GPT-6 Luna</th>
+                </tr>
+              </thead>
+              <tbody>
+                {LLM_COMPARISON.map((r) => (
+                  <tr key={`${r.stage}-${r.metric}`}>
+                    <td className="font-medium">{r.stage}</td>
+                    <td className="text-muted-foreground">{r.metric}</td>
+                    <ScoreCells values={[r.indobertweet, r.llm]} decimals={2} />
                   </tr>
                 ))}
               </tbody>

@@ -4,7 +4,7 @@ import { Brain, FileText, Layers, MapPin, ScanText, Tags } from 'lucide-react';
 /** Static content for the Model Description page. */
 
 export const SYSTEM_OVERVIEW =
-  'ToxiLens detects toxic language in Indonesian text with a two-stage hierarchical pipeline built on BERT-based encoders (Devlin et al., 2019). Stage 1 decides whether a text is toxic; Stage 2 identifies which of five toxicity types it contains. Each encoder is trained with three strategies: text-only, selected metadata (segmented domicile), and full metadata.';
+  'ToxiLens detects toxic language in Indonesian text with a two-stage hierarchical pipeline built on BERT-based encoders (Devlin et al., 2019). Stage 1 decides whether a text is toxic; Stage 2 identifies which of five toxicity types it contains. Each encoder was trained with three strategies: text-only, selected metadata (segmented domicile), and full metadata. The model running in ToxiLens is the best of these, IndoBERTweet with the text-only strategy.';
 
 export interface PipelineNode {
   id: string;
@@ -14,8 +14,8 @@ export interface PipelineNode {
 }
 
 export const PIPELINE: PipelineNode[] = [
-  { id: 'input', title: 'Input text', detail: 'Indonesian text, preprocessed the same way as the training data, optionally with annotator metadata.', icon: FileText },
-  { id: 'encoder', title: 'Transformer encoder', detail: 'IndoBERTweet or NusaBERT turns the input into a contextual representation.', icon: Brain },
+  { id: 'input', title: 'Input text', detail: 'Indonesian text, preprocessed the same way as the training data (metadata strategies also add annotator attributes).', icon: FileText },
+  { id: 'encoder', title: 'Transformer encoder', detail: 'IndoBERTweet (used in ToxiLens) or NusaBERT turns the input into a contextual representation.', icon: Brain },
   { id: 'stage1', title: 'Stage 1', detail: 'Binary classification: Toxic or Non-Toxic.', icon: ScanText },
   { id: 'stage2', title: 'Stage 2', detail: 'Multi-label classification of five toxicity types.', icon: Tags },
 ];
@@ -129,7 +129,7 @@ export interface HyperparameterRow {
   range: string;
 }
 
-/** Table 3.14: Optuna (TPE) search space, 10 trials per configuration. */
+/** Tabel 3.2: Optuna (TPE) search space, 10 trials per configuration. */
 export const HYPERPARAMETER_SPACE: HyperparameterRow[] = [
   { name: 'Learning rate', range: '8e-6 – 6e-5' },
   { name: 'Batch size', range: '8, 16, 32' },
@@ -149,4 +149,49 @@ export const TRAINING_NOTES = [
   'Early stopping halts training when the validation metric does not improve for two consecutive epochs.',
   'A Median Pruner stops trials performing below the median of previous trials, after the first five trials and the second epoch.',
   'Data is split 70% / 10% / 20% (train / validation / test), stratified, with identical texts grouped so no text appears in both training and test data.',
+];
+
+export interface BestModelParam {
+  name: string;
+  stage1: string;
+  stage2: string;
+}
+
+/** Lampiran 4: tuned hyperparameters of the deployed model (IndoBERTweet, text-only). */
+export const BEST_MODEL_PARAMS: BestModelParam[] = [
+  { name: 'Learning rate', stage1: '4.99e-5', stage2: '3.71e-5' },
+  { name: 'Batch size', stage1: '8', stage2: '8' },
+  { name: 'Epochs', stage1: '6', stage2: '3' },
+  { name: 'Warmup ratio', stage1: '0.0836', stage2: '0.1828' },
+  { name: 'LR scheduler', stage1: 'Linear', stage2: 'Linear' },
+  { name: 'Dropout', stage1: '0.1631', stage2: '0.1928' },
+  { name: 'Weight decay', stage1: '0.0019', stage2: '0.0380' },
+  { name: 'Frozen layers', stage1: '0', stage2: '1' },
+  { name: 'Freeze embeddings', stage1: 'False', stage2: 'False' },
+  { name: 'Class weight (α)', stage1: '0.9061', stage2: '–' },
+  { name: 'Best validation score', stage1: '0.7089 (F1 toxic)', stage2: '0.5869 (macro-F1)' },
+];
+
+export interface CategoryReportRow {
+  label: string;
+  precision: number;
+  recall: number;
+  f1: number;
+  support: number;
+}
+
+/** Tabel 4.11 and 4.13: test-set classification report of the deployed model. */
+export const BEST_MODEL_STAGE1: CategoryReportRow[] = [
+  { label: 'Non-Toxic', precision: 0.91, recall: 0.84, f1: 0.87, support: 1428 },
+  { label: 'Toxic', precision: 0.61, recall: 0.74, f1: 0.67, support: 482 },
+  { label: 'Macro average', precision: 0.76, recall: 0.79, f1: 0.77, support: 1910 },
+];
+
+export const BEST_MODEL_STAGE2: CategoryReportRow[] = [
+  { label: 'Insults', precision: 0.65, recall: 0.64, f1: 0.64, support: 214 },
+  { label: 'Identity Attack', precision: 0.57, recall: 0.73, f1: 0.64, support: 200 },
+  { label: 'Threat / Incitement to Violence', precision: 0.45, recall: 0.41, f1: 0.43, support: 22 },
+  { label: 'Profanity / Obscenity', precision: 0.51, recall: 0.79, f1: 0.62, support: 73 },
+  { label: 'Sexually Explicit', precision: 0.36, recall: 0.33, f1: 0.35, support: 12 },
+  { label: 'Macro average', precision: 0.51, recall: 0.58, f1: 0.54, support: 521 },
 ];

@@ -5,6 +5,9 @@ import { PageHeader, SectionHeading } from '@/components/ui/PageHeader';
 import {
   ARCHITECTURE_CARDS,
   ENCODER_STEPS,
+  BEST_MODEL_PARAMS,
+  BEST_MODEL_STAGE1,
+  BEST_MODEL_STAGE2,
   HYPERPARAMETER_SPACE,
   METADATA_INCORPORATION,
   PIPELINE,
@@ -211,6 +214,68 @@ export default function ModelDescription() {
                 ))}
               </tbody>
             </RuledTable>
+          </div>
+        </RevealSection>
+
+        {/* Deployed model */}
+        <RevealSection className="space-y-10">
+          <SectionHeading
+            eyebrow="Deployed model"
+            title="IndoBERTweet, text-only"
+            description="The model running in ToxiLens. It was chosen because it works on new text without annotator information; these are its tuned hyperparameters and its test-set results."
+            className="mb-0"
+          />
+          <div className="grid gap-12 lg:grid-cols-2">
+            <RuledTable>
+              <thead>
+                <tr>
+                  <th>Hyperparameter</th>
+                  <th>Stage 1</th>
+                  <th>Stage 2</th>
+                </tr>
+              </thead>
+              <tbody>
+                {BEST_MODEL_PARAMS.map((h) => (
+                  <tr key={h.name}>
+                    <td className="font-medium">{h.name}</td>
+                    <td className="tabular-nums text-muted-foreground">{h.stage1}</td>
+                    <td className="tabular-nums text-muted-foreground">{h.stage2}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </RuledTable>
+            <div className="space-y-8">
+              {[
+                { title: 'Stage 1 · Classification report', rows: BEST_MODEL_STAGE1 },
+                { title: 'Stage 2 · Classification report', rows: BEST_MODEL_STAGE2 },
+              ].map((t) => (
+                <div key={t.title}>
+                  <h3 className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted-foreground">{t.title}</h3>
+                  <RuledTable>
+                    <thead>
+                      <tr>
+                        <th>Label</th>
+                        <th className="text-right">Precision</th>
+                        <th className="text-right">Recall</th>
+                        <th className="text-right">F1</th>
+                        <th className="text-right">Support</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {t.rows.map((r) => (
+                        <tr key={r.label} className={r.label === 'Macro average' ? 'font-semibold' : undefined}>
+                          <td className={r.label === 'Macro average' ? undefined : 'font-medium'}>{r.label}</td>
+                          <td className="text-right tabular-nums">{r.precision.toFixed(2)}</td>
+                          <td className="text-right tabular-nums">{r.recall.toFixed(2)}</td>
+                          <td className="text-right tabular-nums">{r.f1.toFixed(2)}</td>
+                          <td className="text-right tabular-nums text-muted-foreground">{r.support.toLocaleString('en-US')}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </RuledTable>
+                </div>
+              ))}
+            </div>
           </div>
         </RevealSection>
 

@@ -250,13 +250,13 @@ export default function DatasetDescription() {
                 </div>
 
                 <h3 className="font-semibold">
-                  Ambiguous Data Removal
+                  Metadata Integration
                 </h3>
 
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Samples that remain highly ambiguous after
-                  re-annotation are excluded to maintain
-                  dataset quality and label consistency.
+                  The three researchers&apos; votes settle the tie,
+                  and their profiles are added to the annotator
+                  metadata, giving 32 annotators in total.
                 </p>
               </div>
 
@@ -308,14 +308,14 @@ export default function DatasetDescription() {
 
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                   A modified version of the original dataset after
-                  annotation refinement, ambiguous sample handling,
+                  annotation refinement, re-annotation of tied samples,
                   metadata integration, and text preprocessing.
                 </p>
 
                 <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
                   <li>• Finalized toxicity labels</li>
-                  <li>• Re-annotated ambiguous samples</li>
-                  <li>• Exclusion of highly ambiguous samples</li>
+                  <li>• Re-annotated tied samples</li>
+                  <li>• Spam and noise texts removed</li>
                   <li>• Integrated annotator metadata</li>
                   <li>• Preprocessed text data</li>
                 </ul>

@@ -23,6 +23,10 @@ export const RESEARCH_PROBLEMS: ResearchItem[] = [
   {
     title: 'Web-based classification application',
     body: 'How can a web-based application be developed for classifying toxicity in Indonesian-language text?'
+  },
+  {
+    title: 'Research poster',
+    body: 'How can an informative, attractive, and easy-to-understand poster be made to communicate the research results?'
   }
 ];
 
@@ -37,18 +41,22 @@ export const RESEARCH_OBJECTIVES: ResearchItem[] = [
   },
   {
     title: 'Build ToxiLens',
-    body: 'Develop a web application that detects toxic Indonesian content using the resulting models, and evaluate its interface against Shneiderman’s Eight Golden Rules (Shneiderman et al., 2018).'
+    body: 'Develop a web application that detects toxic Indonesian content using the resulting model, and evaluate its interface against Shneiderman’s Eight Golden Rules (Shneiderman et al., 2018).'
+  },
+  {
+    title: 'Create a poster',
+    body: 'Present the model performance comparison and the differences in judgment between annotator groups concisely and clearly in a poster.'
   }
 ];
 
 export const RESEARCH_METHOD_STEPS: ResearchItem[] = [
   {
     title: 'Dataset preparation',
-    body: 'Use IndoDiscourse. Aggregate labels with majority voting; tied samples are re-annotated by three researchers, and samples that remain highly ambiguous are removed.'
+    body: 'Use IndoDiscourse. Aggregate labels with majority voting; tied samples are re-annotated by three researchers, who also join the annotator metadata (32 annotators in total).'
   },
   {
     title: 'Cleaning and preprocessing',
-    body: 'Remove empty and duplicate texts, normalize text with an LLM (gpt-5-mini) while preserving meaning and toxicity, then apply rule-based preprocessing.'
+    body: 'Remove empty and duplicate texts, normalize text with an LLM (gpt-5-mini) while preserving meaning and toxicity, then apply rule-based preprocessing. Stage 1 is undersampled to 1 toxic : 3 non-toxic and data is split 70% / 10% / 20%.'
   },
   {
     title: 'Metadata selection analysis',
@@ -56,11 +64,11 @@ export const RESEARCH_METHOD_STEPS: ResearchItem[] = [
   },
   {
     title: 'Modeling',
-    body: 'Fine-tune IndoBERTweet and NusaBERT on three strategies and two stages (binary, then multi-label): twelve configurations, each tuned with Optuna.'
+    body: 'Fine-tune IndoBERTweet and NusaBERT on three strategies and two stages (binary, then multi-label): twelve configurations, each tuned with Optuna. The best model is then compared with GPT-6 Luna in a zero-shot setting.'
   },
   {
     title: 'Evaluation',
-    body: 'Compare strategies at the text, domicile-group, and annotator levels and on a minority-judgment subset, with bootstrap significance tests (95% CI).'
+    body: 'Compare strategies at the text, domicile-group, and annotator levels and on a minority-judgment subset, with bootstrap significance tests (1,000 resamples, 95% CI). The app is checked with black-box testing and evaluated by 25 students against the Eight Golden Rules.'
   }
 ];
 
@@ -79,7 +87,7 @@ export const RESEARCH_CONTRIBUTIONS: ResearchItem[] = [
   },
   {
     title: 'ToxiLens web application',
-    body: 'An interactive web interface that runs six model configurations through the two-stage pipeline so their outputs can be compared side by side.'
+    body: 'An interactive web interface that runs the best model, IndoBERTweet text-only, through the two-stage pipeline on any Indonesian text.'
   }
 ];
 
@@ -97,7 +105,7 @@ export interface StrategyRow {
   full: string;
 }
 
-/** Table 3.13: differences between the three modeling strategies. */
+/** Section 3.9.1: differences between the three modeling strategies. */
 export const APPROACH_COMPARISON: StrategyRow[] = [
   {
     aspect: 'One data row',
@@ -149,7 +157,7 @@ export interface ResultRow {
   full: number;
 }
 
-/** Table 4.10: performance of all strategies at the text level (test set). */
+/** Tabel 4.7: performance of all strategies at the text level (test set). */
 export const TEXT_LEVEL_RESULTS: ResultRow[] = [
   { model: 'IndoBERTweet', stage: 'Stage 1', metric: 'F1 Toxic', textOnly: 0.6667, selected: 0.6787, full: 0.732 },
   { model: 'IndoBERTweet', stage: 'Stage 1', metric: 'Macro F1', textOnly: 0.769, selected: 0.7735, full: 0.8183 },
@@ -167,7 +175,7 @@ export interface MinorityRow {
   full: number;
 }
 
-/** Table 4.16: Stage 1 accuracy on the minority-judgment subset. */
+/** Tabel 4.10: Stage 1 accuracy on the minority-judgment subset. */
 export const MINORITY_RESULTS: MinorityRow[] = [
   { level: 'Domicile group', model: 'IndoBERTweet', textOnly: 0.3509, selected: 0.3743, full: 0.6784 },
   { level: 'Domicile group', model: 'NusaBERT', textOnly: 0.3801, selected: 0.3684, full: 0.5789 },
@@ -177,11 +185,29 @@ export const MINORITY_RESULTS: MinorityRow[] = [
 
 export const RESEARCH_FINDINGS = [
   'Adding annotator metadata does not always improve performance significantly. The selected-metadata strategy (segmented domicile) did not improve consistently or significantly over text-only on either model.',
-  'The full-metadata strategy scored highest everywhere, with a toxic-class F1 of 0.7320 in Stage 1 and a macro-F1 of 0.5897 in Stage 2 (IndoBERTweet, text level). Its Stage 1 gain over text-only is significant on both models.',
+  'The full-metadata strategy scored highest everywhere, with a toxic-class F1 of 0.7320 in Stage 1 and a macro-F1 of 0.5897 in Stage 2 (IndoBERTweet, text level). At the text level its Stage 1 gain over text-only is significant on both models, while no Stage 2 difference is significant.',
   'Full metadata also predicted minority judgments far better (e.g. 0.6065 vs. 0.2839 accuracy at the annotator level for IndoBERTweet), with significant gains on both models and both evaluation levels.',
   'This advantage must be read with care: the combination of all ten attributes gives every one of the 32 annotators a unique profile, and the same annotators appear in training and test data. The model can therefore memorize individual annotators’ tendencies rather than learn demographic group patterns, and may not generalize to new annotators or new texts.',
   'IndoBERTweet with the text-only strategy was chosen as the final model because it classifies new text without any annotator information, achieving a toxic-class F1 of 0.67 in Stage 1 and a macro-F1 of 0.54 in Stage 2.',
-  'As a zero-shot comparison, an LLM scored within 0.02 across all three strategies, showing that adding annotator information to a prompt barely changes its predictions.'
+  'Compared with GPT-6 Luna used zero-shot on the same test texts, IndoBERTweet text-only is better in Stage 1 (macro-F1 0.77 vs. 0.74), while the LLM is higher in Stage 2 (0.57 vs. 0.54) thanks to a higher recall. Because Stage 1 decides which texts reach Stage 2, IndoBERTweet remains the best model.'
+];
+
+export interface LlmComparisonRow {
+  stage: string;
+  metric: string;
+  indobertweet: number;
+  llm: number;
+}
+
+/** Tabel 4.15: best model (IndoBERTweet text-only) vs. GPT-6 Luna zero-shot, same test texts and labels. */
+export const LLM_COMPARISON: LlmComparisonRow[] = [
+  { stage: 'Stage 1', metric: 'Accuracy', indobertweet: 0.81, llm: 0.79 },
+  { stage: 'Stage 1', metric: 'Macro precision', indobertweet: 0.76, llm: 0.73 },
+  { stage: 'Stage 1', metric: 'Macro recall', indobertweet: 0.79, llm: 0.76 },
+  { stage: 'Stage 1', metric: 'Macro F1', indobertweet: 0.77, llm: 0.74 },
+  { stage: 'Stage 2', metric: 'Macro precision', indobertweet: 0.51, llm: 0.51 },
+  { stage: 'Stage 2', metric: 'Macro recall', indobertweet: 0.58, llm: 0.67 },
+  { stage: 'Stage 2', metric: 'Macro F1', indobertweet: 0.54, llm: 0.57 },
 ];
 
 export const FUTURE_WORK = [

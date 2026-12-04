@@ -37,9 +37,8 @@ export const DATASET_OVERVIEW = [
   <>
     The original annotations are first aggregated using{" "}
     <strong>majority voting</strong>. Samples without a clear majority are
-    subsequently <strong>re-annotated by three researchers</strong>.
-    Samples that remain highly ambiguous after re-annotation are{" "}
-    <strong>excluded from the research dataset</strong>.
+    subsequently <strong>re-annotated by three researchers</strong>, whose
+    profiles are added to the annotator metadata.
   </>,
   <>
     The resulting dataset, which consists of finalized text, toxicity
@@ -154,7 +153,7 @@ export const TOXICITY_CATEGORIES = [
 
 // Split proportions (70/10/20), stratified, with identical texts kept in the same split.
 // Stage 1 is undersampled to 1 toxic : 3 non-toxic before splitting.
-// Only the text-only Stage 1 test counts are reported in the thesis (Table 4.18).
+// Only the text-only Stage 1 test counts are reported in the thesis (Tabel 4.11).
 export const DATA_SPLITS: {
   split: string;
   samples: number | null;
@@ -302,10 +301,5 @@ export const ANNOTATION_STEPS: MethodologyStep[] = [
     title: "Final Label Determination",
     description:
       "The additional annotations are used to establish the final labels for previously ambiguous samples.",
-  },
-  {
-    title: "Removal of Highly Ambiguous Samples",
-    description:
-      "Samples that remain highly ambiguous and cannot be assigned a reliable label are excluded from the research dataset.",
   },
 ];
