@@ -1,20 +1,6 @@
-export type PredictionMode = 'text-only' | 'metadata-full' | 'metadata-domicile';
-export type ModelFamily = 'nusabert' | 'indobertweet';
-
-/** Annotator metadata: field key -> selected value. Keys come from src/config/metadata.ts. */
-export type MetadataValues = Record<string, string>;
-
-export interface TextOnlyRequest {
+export interface PredictionRequest {
   text: string;
 }
-
-export interface MetadataRequest {
-  text: string;
-  metadata: MetadataValues;
-  family: ModelFamily;
-}
-
-export type PredictionRequest = TextOnlyRequest | MetadataRequest;
 
 export interface ValidationErrorBody {
   detail: Array<{ loc: Array<string | number>; msg: string; type: string }> | string;
@@ -42,7 +28,6 @@ export interface PredictionResult {
 export interface PredictionResponseRaw {
   text?: string;
   mode?: string;
-  family?: string;
   stage1: {
     prediction: string;
     confidence?: number;

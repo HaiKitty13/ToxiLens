@@ -7,21 +7,26 @@ interface PageHeaderProps {
   title: string;
   description: string;
   children?: ReactNode;
+  /** Smaller variant for tool pages, so the tool itself stays above the fold. */
+  compact?: boolean;
 }
 
 /** Large page intro used at the top of every page. */
-export function PageHeader({ eyebrow, title, description, children }: PageHeaderProps) {
+export function PageHeader({ eyebrow, title, description, children, compact = false }: PageHeaderProps) {
   return (
     <header className="relative border-b">
       <div className="bg-dots absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent)]" aria-hidden />
-      <div className="container relative animate-fade-up py-12 sm:py-16">
+      <div className={cn('container relative animate-fade-up', compact ? 'py-8 sm:py-10' : 'py-12 sm:py-16')}>
         <p className="mb-3 inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-accent-foreground">
           <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
           {eyebrow}
         </p>
-        <AnimatedTitle text={title} className="max-w-3xl text-4xl font-extrabold leading-[1.1] sm:text-5xl" />
-        <p className="mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">{description}</p>
-        {children && <div className="mt-6">{children}</div>}
+        <AnimatedTitle
+          text={title}
+          className={cn('max-w-3xl font-extrabold leading-[1.1]', compact ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl')}
+        />
+        <p className={cn('max-w-2xl text-muted-foreground', compact ? 'mt-3 text-base' : 'mt-4 text-base sm:text-lg')}>{description}</p>
+        {children && <div className={compact ? 'mt-4' : 'mt-6'}>{children}</div>}
       </div>
     </header>
   );

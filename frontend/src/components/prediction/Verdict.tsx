@@ -1,4 +1,4 @@
-import { Biohazard, ShieldCheck, Scale } from 'lucide-react';
+import { Biohazard, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
 
@@ -28,46 +28,5 @@ export function VerdictIcon({ verdict, size = 'lg' }: { verdict: Verdict; size?:
         <Icon className={size === 'lg' ? 'h-7 w-7' : 'h-5 w-5'} aria-hidden />
       </motion.span>
     </span>
-  );
-}
-
-/** One-line summary above the two result cards. */
-export function VerdictSummary({ verdicts }: { verdicts: Verdict[] }) {
-  if (verdicts.length < 2) return null;
-  const agree = verdicts[0] === verdicts[1];
-  const v = verdicts[0];
-  return (
-    <motion.div
-      key={verdicts.join('-')}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={cn(
-        'flex items-center gap-3 rounded-xl border-l-4 bg-background px-4 py-3 shadow-soft',
-        !agree ? 'border-brand' : v === 'toxic' ? 'border-toxic' : 'border-nontoxic',
-      )}
-      role="status"
-    >
-      {agree ? (
-        <VerdictIcon verdict={v} size="sm" />
-      ) : (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-brand-foreground">
-          <Scale className="h-5 w-5" aria-hidden />
-        </span>
-      )}
-      <p className="text-sm">
-        {agree ? (
-          <>
-            Both models classify this text as{' '}
-            <strong className={v === 'toxic' ? 'text-toxic' : 'text-nontoxic'}>{v === 'toxic' ? 'Toxic' : 'Non-Toxic'}</strong>.
-          </>
-        ) : (
-          <>
-            <strong>The models disagree</strong>: IndoBERTweet says{' '}
-            <strong className={verdicts[0] === 'toxic' ? 'text-toxic' : 'text-nontoxic'}>{verdicts[0] === 'toxic' ? 'Toxic' : 'Non-Toxic'}</strong>, NusaBERT says{' '}
-            <strong className={verdicts[1] === 'toxic' ? 'text-toxic' : 'text-nontoxic'}>{verdicts[1] === 'toxic' ? 'Toxic' : 'Non-Toxic'}</strong>.
-          </>
-        )}
-      </p>
-    </motion.div>
   );
 }

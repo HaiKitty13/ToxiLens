@@ -1,55 +1,24 @@
 import type { LucideIcon } from 'lucide-react';
-import { FileText, Layers, MapPin } from 'lucide-react';
-import type { PredictionMode } from '@/types/api';
+import { FileText } from 'lucide-react';
 
-export type ModelCategory = 'text-only' | 'metadata';
-export type ModelFamily = 'nusabert' | 'indobertweet';
-
-export interface ModeConfig {
-  id: PredictionMode;
-  category: ModelCategory;
+export interface ModelConfig {
   label: string;
   shortLabel: string;
   description: string;
   icon: LucideIcon;
 }
 
-/** Display configuration for the three prediction configurations. */
-export const MODES: Record<PredictionMode, ModeConfig> = {
-  'text-only': {
-    id: 'text-only',
-    category: 'text-only',
-    label: 'Text-Only Model',
-    shortLabel: 'Text-Only',
-    description: 'This model analyzes the input text without considering annotator metadata.',
-    icon: FileText,
-  },
-  'metadata-full': {
-    id: 'metadata-full',
-    category: 'metadata',
-    label: 'Full Metadata Model',
-    shortLabel: 'Full Metadata',
-    description: 'Combines the input text with the complete set of supported annotator metadata.',
-    icon: Layers,
-  },
-  'metadata-domicile': {
-    id: 'metadata-domicile',
-    category: 'metadata',
-    label: 'Domicile-Only Metadata Model',
-    shortLabel: 'Domicile-Only',
-    description: 'Combines the input text with the annotator domicile only.',
-    icon: MapPin,
-  },
+/** The single model served by ToxiLens: the best model from the research. */
+export const ACTIVE_MODEL: ModelConfig = {
+  label: 'IndoBERTweet · Text-Only',
+  shortLabel: 'Text-Only',
+  description:
+    'The best model from this research. It analyzes the input text alone, without annotator metadata.',
+  icon: FileText,
 };
 
-export const METADATA_VARIANTS: PredictionMode[] = ['metadata-full', 'metadata-domicile'];
-export const MODEL_FAMILIES: ModelFamily[] = [
-  'indobertweet',
-  'nusabert',
-];
-
 /**
- * Longer, realistic examples give the models more context than single short sentences.
+ * Longer, realistic examples give the model more context than single short sentences.
  * They alternate between toxic and non-toxic content. Max length is MAX_TEXT_LENGTH (500).
  */
 export const EXAMPLE_TEXTS: string[] = [

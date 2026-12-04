@@ -1,209 +1,412 @@
-import { useState } from 'react';
-import { AlertTriangle, ChevronDown, Loader2, RotateCcw, ScanSearch } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { AlertTriangle, ArrowRight, CircleSlash, Loader2, RotateCcw, ScanSearch } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  Bar,
+  BarChart,
+  Cell,
+  LabelList,
+  PolarAngleAxis,
+  RadialBar,
+  RadialBarChart,
+  ReferenceLine,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { VerdictIcon } from './Verdict';
-import { MODES } from '@/config/modes';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { CodeBlock } from '@/components/ui/CodeBlock';
-import { Progress } from '@/components/ui/Progress';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
+import { CATEGORY_HIGHLIGHT_THRESHOLD } from '@/config/api';
+import { useCountUp } from '@/hooks/useCountUp';
 import { cn, formatPercent } from '@/lib/utils';
 import type { ApiError } from '@/services/api';
-import type { ModelFamily, PredictionMode, PredictionResult, RequestStatus } from '@/types/api';
-import { CATEGORY_HIGHLIGHT_THRESHOLD } from '@/config/api';
+import type { PredictionResult, RequestStatus } from '@/types/api';
+
+/** Short, readable names for the five Stage 2 categories returned by the API. */
+const CATEGORY_LABELS: Record<string, string> = {
+  insults: 'Insults',
+  identity_attack: 'Identity attack',
+  threat_incitement_to_violence: 'Threat / violence',
+  profanity_obscenity: 'Profanity',
+  sexually_explicit: 'Sexually explicit',
+};
+
+const fade = {
+  initial: { opacity: 0, y: 12 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -8 },
+  transition: { duration: 0.25, ease: 'easeOut' },
+} as const;
 
 interface ResultPanelProps {
   status: RequestStatus;
   result: PredictionResult | null;
   error: ApiError | null;
-  mode: PredictionMode | null;
-  family: ModelFamily | null;
+  /** True when the textarea no longer matches the text that produced `result`. */
+  stale: boolean;
   onRetry: () => void;
-  onNewPrediction: () => void;
 }
 
-export function ResultPanel({ status, result, error, mode, family, onRetry, onNewPrediction }: ResultPanelProps) {
-  const verdict = status === 'success' && result ? (result.label === 'toxic' ? 'toxic' : 'nontoxic') : null;
+export function ResultPanel({ status, result, error, stale, onRetry }: ResultPanelProps) {
+  const toxic = result?.label === 'toxic';
+  const stage = status === 'loading' ? 1 : status === 'success' ? (toxic ? 3 : 2) : 0;
+
   return (
-    <Card
-      className={cn(
-        'h-full min-h-[360px] w-full min-w-0 max-w-none overflow-hidden border-t-4 shadow-lift transition-colors duration-500',
-        verdict === 'toxic' && 'border-toxic/40 border-t-toxic bg-toxic-soft',
-        verdict === 'nontoxic' && 'border-nontoxic/40 border-t-nontoxic bg-nontoxic-soft',
-        !verdict && 'border-t-brand bg-background',
-      )}
-      aria-live="polite"
-    >
-      {status === 'idle' && <EmptyState />}
-      {status === 'loading' && <LoadingState />}
-      {status === 'error' && error && <ErrorState error={error} onRetry={onRetry} />}
-      {status === 'success' && result && <SuccessState result={result} mode={mode} family={family} onNewPrediction={onNewPrediction} />}
+    <div className="space-y-4" aria-live="polite">
+      <Pipeline stage={stage} toxic={toxic} />
+
+      <AnimatePresence mode="wait" initial={false}>
+        {status === 'idle' && (
+          <motion.div key="idle" {...fade}>
+            <EmptyState />
+          </motion.div>
+        )}
+        {status === 'loading' && (
+          <motion.div key="loading" {...fade}>
+            <LoadingState />
+          </motion.div>
+        )}
+        {status === 'error' && error && (
+          <motion.div key="error" {...fade}>
+            <ErrorState error={error} onRetry={onRetry} />
+          </motion.div>
+        )}
+        {status === 'success' && result && (
+          <motion.div key={`success-${result.label}-${result.confidence}`} {...fade} className="space-y-4">
+            {stale && (
+              <p className="flex items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
+                <span>The text has changed since this result. Run the model again to update it.</span>
+                <Button variant="outline" size="sm" onClick={onRetry} className="h-7 shrink-0 bg-background">
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+                  Re-run
+                </Button>
+              </p>
+            )}
+            <VerdictCard result={result} />
+            {toxic ? <CategoryCard result={result} /> : <SkippedStage2 />}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Pipeline strip: shows where the text is in the two-stage process           */
+/* -------------------------------------------------------------------------- */
+
+function Pipeline({ stage, toxic }: { stage: number; toxic: boolean }) {
+  // stage: 0 idle, 1 running, 2 done after Stage 1 (non-toxic), 3 done after Stage 2
+  const steps = [
+    { label: 'Stage 1', hint: 'Toxic or not', state: stage === 1 ? 'active' : stage >= 2 ? 'done' : 'todo' },
+    {
+      label: 'Stage 2',
+      hint: 'Toxicity types',
+      state: stage === 1 ? 'todo' : stage === 3 ? 'done' : stage === 2 ? 'skipped' : 'todo',
+    },
+  ] as const;
+
+  return (
+    <ol className="flex items-center gap-2 text-xs" aria-label="Prediction pipeline">
+      {steps.map((step, i) => (
+        <li key={step.label} className="flex flex-1 items-center gap-2">
+          <motion.span
+            layout
+            className={cn(
+              'flex flex-1 items-center gap-2 rounded-full border px-3 py-1.5 transition-colors',
+              step.state === 'done' && (i === 0 && !toxic ? 'border-nontoxic/40 bg-nontoxic-soft' : 'border-toxic/40 bg-toxic-soft'),
+              step.state === 'active' && 'border-brand/50 bg-accent',
+              step.state === 'skipped' && 'border-dashed text-muted-foreground',
+              step.state === 'todo' && 'bg-background text-muted-foreground',
+            )}
+          >
+            {step.state === 'active' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-brand" aria-hidden />
+            ) : step.state === 'skipped' ? (
+              <CircleSlash className="h-3.5 w-3.5" aria-hidden />
+            ) : (
+              <span
+                className={cn(
+                  'h-2 w-2 rounded-full',
+                  step.state === 'done' ? (i === 0 && !toxic ? 'bg-nontoxic' : 'bg-toxic') : 'bg-muted-foreground/40',
+                )}
+                aria-hidden
+              />
+            )}
+            <span className="font-semibold">{step.label}</span>
+            <span className="hidden truncate text-muted-foreground sm:inline">
+              {step.state === 'skipped' ? 'Skipped' : step.hint}
+            </span>
+          </motion.span>
+          {i === 0 && <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* States                                                                     */
+/* -------------------------------------------------------------------------- */
+
+function StatusCard({ icon, title, children, action, tone = 'brand' }: {
+  icon: ReactNode;
+  title: string;
+  children: ReactNode;
+  action?: ReactNode;
+  tone?: 'brand' | 'destructive';
+}) {
+  return (
+    <Card className={cn('flex flex-col gap-4 border-t-4 bg-background p-5 shadow-lift sm:flex-row sm:items-center', tone === 'brand' ? 'border-t-brand' : 'border-t-destructive')}>
+      <span
+        className={cn(
+          'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
+          tone === 'brand' ? 'bg-brand text-brand-foreground' : 'bg-destructive/10 text-destructive',
+        )}
+      >
+        {icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <h3 className="font-bold">{title}</h3>
+        <div className="text-sm text-muted-foreground">{children}</div>
+      </div>
+      {action}
     </Card>
   );
 }
 
 function EmptyState() {
   return (
-    <div className="flex h-full min-h-[360px] flex-col items-center justify-center gap-3 p-8 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-brand-foreground">
-        <ScanSearch className="h-7 w-7" aria-hidden />
-      </span>
-      <h3 className="text-lg font-bold">No prediction yet</h3>
-      <p className="max-w-xs text-sm text-muted-foreground">
-        Enter an Indonesian sentence and run the model. The classification and toxicity categories will appear here.
-      </p>
-    </div>
+    <StatusCard icon={<ScanSearch className="h-5 w-5" aria-hidden />} title="No prediction yet">
+      Type or paste an Indonesian sentence, then press <Kbd>Ctrl</Kbd> + <Kbd>Enter</Kbd> or <strong>Predict</strong>.
+    </StatusCard>
   );
 }
 
 function LoadingState() {
   return (
-    <div className="flex h-full min-h-[360px] flex-col items-center justify-center gap-4 p-8 text-center" role="status">
-      <Loader2 className="h-8 w-8 animate-spin text-brand" aria-hidden />
-      <p className="text-sm font-medium">Analyzing text…</p>
-      <div className="w-full max-w-xs space-y-3" aria-hidden>
-        <div className="h-3 animate-pulse rounded-full bg-muted" />
-        <div className="h-3 w-4/5 animate-pulse rounded-full bg-muted" />
-        <div className="h-3 w-3/5 animate-pulse rounded-full bg-muted" />
+    <Card className="space-y-4 border-t-4 border-t-brand bg-background p-5 shadow-lift" role="status">
+      <span className="sr-only">Analyzing text…</span>
+      <div className="flex items-center gap-4" aria-hidden>
+        <div className="h-24 w-24 shrink-0 animate-pulse rounded-full border-[10px] border-muted" />
+        <div className="flex-1 space-y-2.5">
+          <div className="h-3 w-24 animate-pulse rounded-full bg-muted" />
+          <div className="h-7 w-40 animate-pulse rounded-lg bg-muted" />
+          <div className="h-3 w-56 max-w-full animate-pulse rounded-full bg-muted" />
+        </div>
       </div>
-    </div>
+    </Card>
   );
 }
 
 function ErrorState({ error, onRetry }: { error: ApiError; onRetry: () => void }) {
   return (
-    <div className="flex h-full min-h-[360px] flex-col items-center justify-center gap-3 p-8 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
-        <AlertTriangle className="h-7 w-7" aria-hidden />
-      </span>
-      <h3 className="text-lg font-bold">
-        {error.kind === 'network' || error.kind === 'timeout' ? 'Connection problem' : 'Prediction failed'}
-      </h3>
-      <p className="max-w-sm text-sm text-muted-foreground" role="alert">
-        {error.friendlyMessage}
-      </p>
-      <Button variant="outline" onClick={onRetry} className="mt-2">
-        <RotateCcw className="h-4 w-4" aria-hidden />
-        Try again
-      </Button>
-    </div>
+    <StatusCard
+      tone="destructive"
+      icon={<AlertTriangle className="h-5 w-5" aria-hidden />}
+      title={error.kind === 'network' || error.kind === 'timeout' ? 'Connection problem' : 'Prediction failed'}
+      action={
+        <Button variant="outline" size="sm" onClick={onRetry} className="shrink-0 self-start sm:self-auto">
+          <RotateCcw className="h-4 w-4" aria-hidden />
+          Try again
+        </Button>
+      }
+    >
+      <span role="alert">{error.friendlyMessage}</span>
+    </StatusCard>
   );
 }
 
-function SuccessState({
-  result,
-  mode,
-  family,
-  onNewPrediction,
-}: {
-  result: PredictionResult;
-  mode: PredictionMode | null;
-  family: ModelFamily | null;
-  onNewPrediction: () => void;
-}) {
-  const [showRaw, setShowRaw] = useState(false);
+/* -------------------------------------------------------------------------- */
+/* Stage 1: verdict with a radial confidence gauge                            */
+/* -------------------------------------------------------------------------- */
+
+function VerdictCard({ result }: { result: PredictionResult }) {
   const toxic = result.label === 'toxic';
-  const hasCategories = result.categories.length > 0;
+  const confidence = result.confidence ?? 0;
+  const countRef = useCountUp<HTMLSpanElement>(confidence * 100, (n) => `${n.toFixed(0)}%`);
+  const config = {
+    confidence: { label: 'Confidence', color: toxic ? 'hsl(var(--toxic))' : 'hsl(var(--nontoxic))' },
+  } satisfies ChartConfig;
 
   return (
-    <div className="animate-fade-up">
-      {/* Verdict */}
-        <div className={cn('border-b px-6 pb-4 pt-6', toxic ? 'border-toxic/20' : 'border-nontoxic/20')}>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h3 className="font-display text-2xl font-bold tracking-tight text-foreground">
-                {family ? `${family.toUpperCase()} · ` : ''}
-              </h3>
-              <p className="mt-1 text-xs font-medium text-muted-foreground">
-                Stage 1 · Classification
-              </p>
-            </div>
-
-            {mode && (
-              <Badge tone="outline" className="bg-background">
-                {MODES[mode].shortLabel}
-              </Badge>
-            )}
+    <Card
+      className={cn(
+        'flex items-center gap-5 border-t-4 p-5 shadow-lift',
+        toxic ? 'border-toxic/40 border-t-toxic bg-toxic-soft' : 'border-nontoxic/40 border-t-nontoxic bg-nontoxic-soft',
+      )}
+    >
+      {result.confidence !== null && (
+        <div className="relative h-28 w-28 shrink-0">
+          <ChartContainer config={config} className="aspect-square h-full w-full">
+            <RadialBarChart
+              data={[{ key: 'confidence', value: confidence * 100, fill: 'var(--color-confidence)' }]}
+              startAngle={90}
+              endAngle={-270}
+              innerRadius="78%"
+              outerRadius="100%"
+            >
+              <PolarAngleAxis type="number" domain={[0, 100]} tick={false} axisLine={false} />
+              <RadialBar dataKey="value" background cornerRadius={8} isAnimationActive animationDuration={900} />
+            </RadialBarChart>
+          </ChartContainer>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <span ref={countRef} className="font-display text-2xl font-extrabold tabular-nums leading-none">
+              {formatPercent(confidence, 0)}
+            </span>
+            <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">confidence</span>
           </div>
         </div>
+      )}
 
-        {/* Verdict */}
-        <div className="p-6">
-        <div className="flex items-center gap-4">
-          <VerdictIcon verdict={toxic ? 'toxic' : 'nontoxic'} />
-          <div className="min-w-0">
-            <p className={cn('font-display text-3xl font-extrabold', toxic ? 'text-toxic' : 'text-nontoxic')}>
-              {toxic ? 'Toxic' : 'Non-Toxic'}
-            </p>
-            {result.rawLabel.toLowerCase().replace(/[_\s]/g, '-') !== result.label && (
-              <p className="truncate text-xs text-muted-foreground">API label: {result.rawLabel}</p>
-            )}
-          </div>
+      <div className="min-w-0 flex-1 space-y-2">
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Stage 1 · Verdict</span>
+        <div className="flex items-center gap-3">
+          <VerdictIcon verdict={toxic ? 'toxic' : 'nontoxic'} size="sm" />
+          <p className={cn('font-display text-3xl font-extrabold leading-none', toxic ? 'text-toxic' : 'text-nontoxic')}>
+            {toxic ? 'Toxic' : 'Non-Toxic'}
+          </p>
         </div>
-
-        {result.confidence !== null && (
-          <div className="mt-5 space-y-2">
-            <div className="flex items-baseline justify-between text-sm">
-              <span className="font-medium">Confidence</span>
-              <span className="font-display text-lg font-bold">{formatPercent(result.confidence)}</span>
-            </div>
-            <Progress value={result.confidence} tone={toxic ? 'danger' : 'success'} label="Confidence" className="bg-background" />
-            {result.stage1Probabilities.length > 0 && (
-              <dl className="grid grid-cols-2 gap-2 pt-2 text-xs">
-                {result.stage1Probabilities.map((p) => (
-                  <div key={p.key} className="rounded-lg bg-background px-3 py-2 shadow-soft">
-                    <dt className="text-muted-foreground">{p.label}</dt>
-                    <dd className="font-medium tabular-nums">{formatPercent(p.score)}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Stage 2 */}
-      <div className={cn('space-y-4 border-t p-6', toxic ? 'border-toxic/20' : 'border-nontoxic/20')}>
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Stage 2 · Toxicity categories</span>
-
-        {!hasCategories && (
-          <p className="rounded-lg bg-background/80 px-3 py-2.5 text-sm text-muted-foreground">
-            {toxic
-              ? 'The API did not return category scores for this text.'
-              : 'No category analysis was returned. Stage 2 applies to texts classified as toxic.'}
-          </p>
-        )}
-
-        {hasCategories && !toxic && (
-          <p className="rounded-lg bg-background/80 px-3 py-2.5 text-sm text-muted-foreground">
-            This text was classified as Non-Toxic. Stage 2 is designed for toxic texts, so the scores below are shown for reference only.
-          </p>
-        )}
-
-        {hasCategories && (
-          <ul className={cn('space-y-4', !toxic && 'opacity-70')}>
-            {result.categories.map((category) => {
-              const detected = toxic && category.score >= CATEGORY_HIGHLIGHT_THRESHOLD;
-              return (
-                <li key={category.key} className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-sm">
-                    <span className="flex items-center gap-2 font-medium">
-                      {category.label}
-                      {detected && <Badge tone="danger">Detected</Badge>}
-                    </span>
-                    <span className="tabular-nums text-muted-foreground">{formatPercent(category.score)}</span>
-                  </div>
-                  <Progress value={category.score} tone={detected ? 'danger' : 'muted'} label={category.label} className="bg-background" />
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        <p className="text-xs text-muted-foreground">
-          Categories scoring at or above {formatPercent(CATEGORY_HIGHLIGHT_THRESHOLD, 0)} are marked as detected.
+        <p className="text-sm text-muted-foreground">
+          {toxic
+            ? 'The model found harmful language. The categories below show which kinds.'
+            : 'The model found no harmful language in this text.'}
         </p>
+        {result.stage1Probabilities.length > 0 && (
+          <p className="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
+            {result.stage1Probabilities.map((p) => (
+              <span key={p.key}>
+                {p.label} <span className="font-semibold tabular-nums text-foreground">{formatPercent(p.score)}</span>
+              </span>
+            ))}
+          </p>
+        )}
       </div>
-    </div>
+    </Card>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Stage 2: toxicity categories as a horizontal bar chart                     */
+/* -------------------------------------------------------------------------- */
+
+const categoryConfig = {
+  score: { label: 'Probability', color: 'hsl(var(--toxic))' },
+} satisfies ChartConfig;
+
+function CategoryCard({ result }: { result: PredictionResult }) {
+  const data = result.categories.map((c) => ({
+    key: c.key,
+    label: CATEGORY_LABELS[c.key] ?? c.label,
+    score: Math.round(c.score * 1000) / 10,
+    // Use the API's own `predictions` list; falls back to the threshold when the API omits it.
+    detected: c.detected,
+  }));
+  const detected = data.filter((d) => d.detected);
+  const threshold = CATEGORY_HIGHLIGHT_THRESHOLD * 100;
+
+  return (
+    <Card className="space-y-4 bg-background p-5 shadow-lift">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Stage 2 · Toxicity categories</span>
+          <p className="mt-1 text-sm">
+            {detected.length === 0 ? (
+              <span className="text-muted-foreground">No category passed the {threshold}% threshold.</span>
+            ) : (
+              <>
+                <span className="font-semibold">{detected.length}</span>{' '}
+                <span className="text-muted-foreground">{detected.length === 1 ? 'category' : 'categories'} detected</span>
+              </>
+            )}
+          </p>
+        </div>
+        <ul className="flex flex-wrap gap-1.5">
+          {detected.map((d, i) => (
+            <motion.li
+              key={d.key}
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.3 + i * 0.08, type: 'spring', stiffness: 400, damping: 20 }}
+              className="rounded-full bg-toxic px-2.5 py-0.5 text-xs font-semibold text-white"
+            >
+              {d.label}
+            </motion.li>
+          ))}
+        </ul>
+      </div>
+
+      {data.length === 0 ? (
+        <p className="text-sm text-muted-foreground">The API did not return category scores for this text.</p>
+      ) : (
+        <ChartContainer config={categoryConfig} className="aspect-auto h-[200px] w-full">
+          <BarChart data={data} layout="vertical" margin={{ left: 0, right: 44, top: 4, bottom: 0 }} barCategoryGap={6}>
+            <XAxis type="number" domain={[0, 100]} hide />
+            <YAxis
+              type="category"
+              dataKey="label"
+              width={118}
+              tickLine={false}
+              axisLine={false}
+              tick={{ fontSize: 12 }}
+            />
+            <ChartTooltip
+              cursor={false}
+              content={
+                <ChartTooltipContent
+                  hideIndicator
+                  formatter={(value, _name, item) => (
+                    <div className="flex w-full justify-between gap-4">
+                      <span className="text-muted-foreground">{item.payload.detected ? 'Detected' : 'Below threshold'}</span>
+                      <span className="font-mono font-medium tabular-nums">{Number(value).toFixed(1)}%</span>
+                    </div>
+                  )}
+                />
+              }
+            />
+            <ReferenceLine
+              x={threshold}
+              stroke="hsl(var(--muted-foreground))"
+              strokeDasharray="4 4"
+              label={{ value: `${threshold}%`, position: 'top', fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+            />
+            <Bar dataKey="score" radius={4} background={{ fill: 'hsl(var(--muted))', radius: 4 }} animationDuration={700}>
+              {data.map((d) => (
+                <Cell key={d.key} fill={d.detected ? 'var(--color-score)' : 'hsl(var(--muted-foreground) / 0.35)'} />
+              ))}
+              <LabelList
+                dataKey="score"
+                position="right"
+                offset={8}
+                formatter={(v: number) => `${v.toFixed(0)}%`}
+                className="fill-foreground text-xs font-medium tabular-nums"
+              />
+            </Bar>
+          </BarChart>
+        </ChartContainer>
+      )}
+
+      <p className="text-xs text-muted-foreground">
+        A category counts as detected when its probability is at least {threshold}% (dashed line). Hover a bar for the exact value.
+      </p>
+    </Card>
+  );
+}
+
+function SkippedStage2() {
+  return (
+    <Card className="flex items-center gap-3 border-dashed bg-background/60 p-4 text-sm text-muted-foreground">
+      <CircleSlash className="h-4 w-4 shrink-0" aria-hidden />
+      Stage 2 was skipped: category analysis only runs on texts classified as toxic.
+    </Card>
+  );
+}
+
+function Kbd({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="rounded border border-b-2 bg-muted px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
+      {children}
+    </kbd>
   );
 }

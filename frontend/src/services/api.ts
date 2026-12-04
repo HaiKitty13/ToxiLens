@@ -8,18 +8,14 @@ import {
   RESPONSE_FIELDS,
   type EndpointKey,
 } from '@/config/api';
-import { getFieldsForMode } from '@/config/metadata';
 import { humanize } from '@/lib/utils';
 import type {
   ApiErrorKind,
   CategoryScore,
-  MetadataValues,
-  PredictionMode,
   PredictionRequest,
   PredictionResult,
   ToxicityLabel,
   ValidationErrorBody,
-  ModelFamily,
 } from '@/types/api';
 
 /* -------------------------------------------------------------------------- */
@@ -75,12 +71,11 @@ interface RequestOptions {
 }
 
 async function request<T>(
-  family: ModelFamily,
   endpoint: EndpointKey,
   { body, signal }: RequestOptions = {},
 ): Promise<T> {
-  const config = getEndpointConfig(family, endpoint);
-  const url = endpointUrl(family, endpoint);
+  const config = getEndpointConfig(endpoint);
+  const url = endpointUrl(endpoint);
 
   const controller = new AbortController();
   let timedOut = false;
@@ -177,26 +172,8 @@ function describeValidationError(
 /* Request Building                                                           */
 /* -------------------------------------------------------------------------- */
 
-/** Build request body based on the selected prediction mode. */
-export function buildPredictionRequest(
-  mode: PredictionMode,
-  text: string,
-  metadata: MetadataValues,
-): PredictionRequest {
-  if (mode === 'text-only') {
-    return { text };
-  }
-
-  const picked: MetadataValues = {};
-
-  for (const field of getFieldsForMode(mode)) {
-    picked[field.key] = metadata[field.key] ?? '';
-  }
-
-  return {
-    text,
-    metadata: picked,
-  };
+export function buildPredictionRequest(text: string): PredictionRequest {
+  return { text };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -331,16 +308,11 @@ export function normalizePrediction(raw: unknown): PredictionResult {
 /* -------------------------------------------------------------------------- */
 
 export async function predict(
-  family: ModelFamily,
-  mode: PredictionMode,
   text: string,
-  metadata: MetadataValues,
   signal?: AbortSignal,
 ): Promise<PredictionResult> {
-  const body = buildPredictionRequest(mode, text, metadata);
-
-  const raw = await request<unknown>(family, mode, {
-    body,
+  const raw = await request<unknown>('predict', {
+    body: buildPredictionRequest(text),
     signal,
   });
 
@@ -351,9 +323,6 @@ export async function predict(
 /* Health Check                                                               */
 /* -------------------------------------------------------------------------- */
 
-export async function checkHealth(
-  family: ModelFamily = 'indobertweet',
-  signal?: AbortSignal,
-): Promise<void> {
-  await request<unknown>(family, 'health', { signal });
+export async function checkHealth(signal?: AbortSignal): Promise<void> {
+  await request<unknown>('health', { signal });
 }

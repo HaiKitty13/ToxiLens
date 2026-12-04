@@ -1,76 +1,37 @@
-
 import { useCallback, useRef, useState } from 'react';
 import { ApiError, predict, toApiError } from '@/services/api';
-import type {
-  MetadataValues,
-  PredictionMode,
-  PredictionResult,
-  RequestStatus,
-  ModelFamily,
-} from '@/types/api';
+import type { PredictionResult, RequestStatus } from '@/types/api';
 
 interface PredictionState {
   status: RequestStatus;
   result: PredictionResult | null;
   error: ApiError | null;
-  mode: PredictionMode | null;
 }
 
 const INITIAL: PredictionState = {
   status: 'idle',
   result: null,
   error: null,
-  mode: null,
 };
 
-export function usePrediction(family: ModelFamily) {
+export function usePrediction() {
   const [state, setState] = useState<PredictionState>(INITIAL);
   const requestId = useRef(0);
 
-  const submit = useCallback(
-    async (
-      mode: PredictionMode,
-      text: string,
-      metadata: MetadataValues,
-    ) => {
-      const id = ++requestId.current;
+  const submit = useCallback(async (text: string) => {
+    const id = ++requestId.current;
 
-      setState({
-        status: 'loading',
-        result: null,
-        error: null,
-        mode,
-      });
+    setState({ status: 'loading', result: null, error: null });
 
-      try {
-        const result = await predict(
-          family,
-          mode,
-          text,
-          metadata,
-        );
-
-        if (id !== requestId.current) return;
-
-        setState({
-          status: 'success',
-          result,
-          error: null,
-          mode,
-        });
-      } catch (err) {
-        if (id !== requestId.current) return;
-
-        setState({
-          status: 'error',
-          result: null,
-          error: toApiError(err),
-          mode,
-        });
-      }
-    },
-    [family],
-  );
+    try {
+      const result = await predict(text);
+      if (id !== requestId.current) return;
+      setState({ status: 'success', result, error: null });
+    } catch (err) {
+      if (id !== requestId.current) return;
+      setState({ status: 'error', result: null, error: toApiError(err) });
+    }
+  }, []);
 
   const reset = useCallback(() => {
     requestId.current++;

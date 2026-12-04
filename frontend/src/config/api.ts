@@ -1,6 +1,3 @@
-
-import type { PredictionMode, ModelFamily } from '@/types/api';
-
 /* -------------------------------------------------------------------------- */
 /* Base URL                                                                   */
 /* -------------------------------------------------------------------------- */
@@ -30,27 +27,14 @@ export interface EndpointConfig {
 /* Prediction Endpoints                                                       */
 /* -------------------------------------------------------------------------- */
 
-export const ENDPOINTS_INDOBERTWEET = {
-  'text-only': {
+/** ToxiLens only serves the best model: IndoBERTweet with the text-only strategy. */
+export const ENDPOINTS = {
+  predict: {
     method: 'POST',
     path: '/api/v1/predict/text-only',
     title: 'Text-Only Prediction',
     description:
-      'Classifies the input text without any annotator metadata.',
-  },
-  'metadata-full': {
-    method: 'POST',
-    path: '/api/v1/predict/metadata-full',
-    title: 'Full Metadata Prediction',
-    description:
-      'Classifies the input text together with the full set of annotator metadata.',
-  },
-  'metadata-domicile': {
-    method: 'POST',
-    path: '/api/v1/predict/metadata',
-    title: 'Domicile-Only Prediction',
-    description:
-      'Classifies the input text together with the annotator domicile only.',
+      'Classifies the input text with IndoBERTweet (text-only), without any annotator metadata.',
   },
   health: {
     method: 'GET',
@@ -59,59 +43,16 @@ export const ENDPOINTS_INDOBERTWEET = {
     description:
       'Returns a simple response confirming that the API is reachable.',
   },
-} as const satisfies Record<PredictionMode | 'health', EndpointConfig>;
+} as const satisfies Record<string, EndpointConfig>;
 
-export const ENDPOINTS_NUSABERT = {
-  'text-only': {
-    method: 'POST',
-    path: '/api/v1/nusabert/predict/text-only',
-    title: 'Text-Only Prediction',
-    description:
-      'Classifies the input text without any annotator metadata.',
-  },
-  'metadata-full': {
-    method: 'POST',
-    path: '/api/v1/nusabert/predict/metadata-full',
-    title: 'Full Metadata Prediction',
-    description:
-      'Classifies the input text together with the full set of annotator metadata.',
-  },
-  'metadata-domicile': {
-    method: 'POST',
-    path: '/api/v1/nusabert/predict/metadata-domicile',
-    title: 'Domicile-Only Prediction',
-    description:
-      'Classifies the input text together with the annotator domicile only.',
-  },
-  health: {
-    method: 'GET',
-    path: '/health',
-    title: 'API Health Check',
-    description:
-      'Returns a simple response confirming that the API is reachable.',
-  },
-} as const satisfies Record<PredictionMode | 'health', EndpointConfig>;
+export type EndpointKey = keyof typeof ENDPOINTS;
 
-export type EndpointKey = PredictionMode | 'health';
-
-export function getEndpointConfig(
-  family: ModelFamily,
-  key: EndpointKey,
-): EndpointConfig {
-  const endpoints =
-    family === 'indobertweet'
-      ? ENDPOINTS_INDOBERTWEET
-      : ENDPOINTS_NUSABERT;
-
-  return endpoints[key];
+export function getEndpointConfig(key: EndpointKey): EndpointConfig {
+  return ENDPOINTS[key];
 }
 
-export function endpointUrl(
-  family: ModelFamily,
-  key: EndpointKey,
-): string {
-  const endpoint = getEndpointConfig(family, key);
-  return `${API_BASE_URL}${endpoint.path}`;
+export function endpointUrl(key: EndpointKey): string {
+  return `${API_BASE_URL}${ENDPOINTS[key].path}`;
 }
 
 /* -------------------------------------------------------------------------- */

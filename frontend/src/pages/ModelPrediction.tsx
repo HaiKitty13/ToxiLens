@@ -6,13 +6,14 @@ export default function ModelPrediction() {
   return (
     <>
       <PageHeader
+        compact
         eyebrow="Model Prediction"
         title="Detect toxicity in Indonesian text."
-        description="Run a two-stage model on a sentence or tweet: first decide whether it is toxic, then see which toxicity categories apply."
+        description="IndoBERTweet first decides whether a text is toxic, then names the types of toxicity it contains."
       >
         <ApiStatus />
       </PageHeader>
-      <section className="container py-10 sm:py-12">
+      <section className="container py-8 sm:py-10">
         <PredictionWorkbench />
       </section>
     </>

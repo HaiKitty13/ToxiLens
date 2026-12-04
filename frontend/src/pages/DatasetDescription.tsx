@@ -5,6 +5,7 @@ import { DonutChartCard } from '@/components/charts/DonutChartCard';
 import DatasetVisualizations from '@/components/dataset/DatasetVisualization';
 import type { DatasetFeature } from "@/data/dataset-features";
 import { Card } from '@/components/ui/Card';
+import { FallingLeaves } from 'falling-leaves/react';
 import {
   PageHeader,
   PlaceholderNotice,
@@ -114,6 +115,10 @@ function FeatureTable({
 export default function DatasetDescription() {
   return (
     <>
+      {/* <FallingLeaves
+        fullScreen
+        shapes={["maple"]}
+      /> */}
       <PageHeader
         eyebrow="Dataset Description"
         title="Understanding the dataset."
