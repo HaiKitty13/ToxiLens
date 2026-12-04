@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Eraser, History, Sparkles } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { MAX_TEXT_LENGTH } from '@/config/api';
@@ -74,13 +74,6 @@ export function PredictionWorkbench() {
     run();
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      if (!loading) run();
-    }
-  };
-
   const loadText = (value: string, autoRun = false) => {
     setText(value);
     setSubmitted(false);
@@ -121,7 +114,6 @@ export function PredictionWorkbench() {
                 rows={5}
                 disabled={loading}
                 onChange={(e) => setText(e.target.value)}
-                onKeyDown={handleKeyDown}
                 placeholder="Tulis kalimat atau tweet berbahasa Indonesia di sini…"
                 aria-invalid={Boolean(showTextError)}
                 aria-describedby="input-text-help"
@@ -194,10 +186,6 @@ export function PredictionWorkbench() {
                 <Eraser className="h-4 w-4" aria-hidden />
               </Button>
             </div>
-            <p className="hidden text-center text-xs text-muted-foreground sm:block">
-              Press <kbd className="rounded border border-b-2 bg-muted px-1 font-mono text-[11px]">Ctrl</kbd> +{' '}
-              <kbd className="rounded border border-b-2 bg-muted px-1 font-mono text-[11px]">Enter</kbd> to predict
-            </p>
           </form>
         </Card>
 

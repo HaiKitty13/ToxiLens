@@ -180,7 +180,7 @@ function StatusCard({ icon, title, children, action, tone = 'brand' }: {
 function EmptyState() {
   return (
     <StatusCard icon={<ScanSearch className="h-5 w-5" aria-hidden />} title="No prediction yet">
-      Type or paste an Indonesian sentence, then press <Kbd>Ctrl</Kbd> + <Kbd>Enter</Kbd> or <strong>Predict</strong>.
+      Type or paste an Indonesian sentence, then press <strong>Predict toxicity</strong>.
     </StatusCard>
   );
 }
@@ -239,13 +239,14 @@ function VerdictCard({ result }: { result: PredictionResult }) {
       )}
     >
       {result.confidence !== null && (
-        <div className="relative h-24 w-24 shrink-0 sm:h-28 sm:w-28">
+        <div className="relative h-28 w-28 shrink-0 sm:h-32 sm:w-32">
           <ChartContainer config={config} className="aspect-square h-full w-full">
             <RadialBarChart
               data={[{ key: 'confidence', value: confidence * 100, fill: 'var(--color-confidence)' }]}
+              margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
               startAngle={90}
               endAngle={-270}
-              innerRadius="78%"
+              innerRadius="84%"
               outerRadius="100%"
             >
               <PolarAngleAxis type="number" domain={[0, 100]} tick={false} axisLine={false} />
@@ -256,7 +257,7 @@ function VerdictCard({ result }: { result: PredictionResult }) {
             <span ref={countRef} className="font-display text-xl font-extrabold tabular-nums leading-none sm:text-2xl">
               {formatPercent(confidence, 0)}
             </span>
-            <span className="mt-1 text-[9px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[10px]">confidence</span>
+            <span className="mt-1 text-[10px] font-medium leading-none text-muted-foreground sm:text-xs">confidence</span>
           </div>
         </div>
       )}
@@ -402,13 +403,5 @@ function SkippedStage2() {
       <CircleSlash className="h-4 w-4 shrink-0" aria-hidden />
       Stage 2 was skipped: category analysis only runs on texts classified as toxic.
     </Card>
-  );
-}
-
-function Kbd({ children }: { children: ReactNode }) {
-  return (
-    <kbd className="rounded border border-b-2 bg-muted px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
-      {children}
-    </kbd>
   );
 }

@@ -28,7 +28,7 @@ The app serves only that final model. The other configurations are documented on
 
 - **Model Prediction:** classify any Indonesian text with IndoBERTweet text-only
   - Stage 1 verdict with a confidence gauge; Stage 2 toxicity categories as a bar chart (Stage 2 runs only on toxic texts)
-  - Example texts, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to predict, a list of recent predictions, and a warning when the text changes after a result
+  - Example texts, a list of recent predictions, and a warning when the text changes after a result
 - **Research Description:** background, research questions, method, results of all strategies, the LLM comparison, and conclusions
 - **Model Description:** two-stage architecture, the strategies, IndoBERTweet vs. NusaBERT, training setup, and the deployed model's hyperparameters and classification reports
 - **Dataset Description:** IndoDiscourse overview, preprocessing and re-annotation steps, and EDA charts
