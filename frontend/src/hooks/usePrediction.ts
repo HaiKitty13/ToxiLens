@@ -33,6 +33,12 @@ export function usePrediction() {
     }
   }, []);
 
+  /** Show an already-known result (e.g. from history) without calling the API. */
+  const show = useCallback((result: PredictionResult) => {
+    requestId.current++;
+    setState({ status: 'success', result, error: null });
+  }, []);
+
   const reset = useCallback(() => {
     requestId.current++;
     setState(INITIAL);
@@ -41,6 +47,7 @@ export function usePrediction() {
   return {
     ...state,
     submit,
+    show,
     reset,
   };
 }

@@ -1,35 +1,30 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Eraser, History, Sparkles } from 'lucide-react';
+import { Eraser, History, Sparkles, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { MAX_TEXT_LENGTH } from '@/config/api';
 import { ACTIVE_MODEL, EXAMPLE_TEXTS } from '@/config/modes';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { usePrediction } from '@/hooks/usePrediction';
+import { usePredictionHistory, type HistoryItem } from '@/hooks/usePredictionHistory';
 import { cn, formatPercent } from '@/lib/utils';
 import { hasErrors, validatePrediction } from '@/lib/validation';
-import type { ToxicityLabel } from '@/types/api';
 import { ResultPanel } from './ResultPanel';
 
 /** Example chips, numbered in order; the label does not hint at the expected verdict. */
 const EXAMPLES = EXAMPLE_TEXTS.map((text, i) => ({ text, n: i + 1 }));
 
-interface HistoryItem {
-  text: string;
-  label: ToxicityLabel;
-  confidence: number | null;
-}
-
-const MAX_HISTORY = 5;
+/** How many recent predictions are listed (more are kept in storage for instant reuse). */
+const MAX_HISTORY_SHOWN = 5;
 
 export function PredictionWorkbench() {
   const [text, setText] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [analyzedText, setAnalyzedText] = useState<string | null>(null);
-  const [history, setHistory] = useState<HistoryItem[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const prediction = usePrediction();
+  const history = usePredictionHistory();
 
   const errors = useMemo(() => validatePrediction(text), [text]);
   const loading = prediction.status === 'loading';
@@ -38,21 +33,23 @@ export function PredictionWorkbench() {
   const showTextError = (submitted || overLimit) && errors.text;
   const stale = prediction.status === 'success' && analyzedText !== null && text.trim() !== analyzedText;
 
-  // Record finished predictions in the session history (newest first, no duplicates).
+  // Persist finished predictions (localStorage, newest first, no duplicates).
+  const addToHistory = history.add;
   useEffect(() => {
     if (prediction.status !== 'success' || !prediction.result || analyzedText === null) return;
-    const item: HistoryItem = {
-      text: analyzedText,
-      label: prediction.result.label,
-      confidence: prediction.result.confidence,
-    };
-    setHistory((prev) => [item, ...prev.filter((h) => h.text !== item.text)].slice(0, MAX_HISTORY));
-  }, [prediction.status, prediction.result, analyzedText]);
+    addToHistory(analyzedText, prediction.result);
+  }, [prediction.status, prediction.result, analyzedText, addToHistory]);
 
-  const runOn = (value: string) => {
+  /**
+   * Analyze `value`. A text that was already predicted is answered from history
+   * instantly, without calling the API; `force` always asks the API (retry).
+   */
+  const runOn = (value: string, force = false) => {
     const trimmed = value.trim();
     setAnalyzedText(trimmed);
-    void prediction.submit(trimmed);
+    const cached = force ? null : history.find(trimmed);
+    if (cached) prediction.show(cached.result);
+    else void prediction.submit(trimmed);
     // Below lg the results sit under the form; bring them into view (also closes the mobile keyboard).
     if (!window.matchMedia('(min-width: 1024px)').matches) {
       textareaRef.current?.blur();
@@ -189,7 +186,14 @@ export function PredictionWorkbench() {
           </form>
         </Card>
 
-        {history.length > 0 && <RecentList items={history} disabled={loading} onPick={(t) => loadText(t, true)} />}
+        {history.items.length > 0 && (
+          <RecentList
+            items={history.items.slice(0, MAX_HISTORY_SHOWN)}
+            disabled={loading}
+            onPick={(t) => loadText(t, true)}
+            onClear={history.clear}
+          />
+        )}
       </div>
 
       {/* Results */}
@@ -199,20 +203,40 @@ export function PredictionWorkbench() {
           result={prediction.result}
           error={prediction.error}
           stale={stale}
-          onRetry={() => runOn(stale ? text : analyzedText ?? text)}
+          onRetry={() => runOn(stale ? text : analyzedText ?? text, !stale)}
         />
       </div>
     </div>
   );
 }
 
-function RecentList({ items, disabled, onPick }: { items: HistoryItem[]; disabled: boolean; onPick: (text: string) => void }) {
+interface RecentListProps {
+  items: HistoryItem[];
+  disabled: boolean;
+  onPick: (text: string) => void;
+  onClear: () => void;
+}
+
+function RecentList({ items, disabled, onPick, onClear }: RecentListProps) {
   return (
     <Card className="min-w-0 bg-background p-4">
-      <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        <History className="h-3.5 w-3.5" aria-hidden />
-        Recent
-      </p>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <History className="h-3.5 w-3.5" aria-hidden />
+          Recent
+        </p>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onClear}
+          title="Clear history"
+          aria-label="Clear history"
+          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+        >
+          <Trash2 className="h-3 w-3" aria-hidden />
+          Clear
+        </button>
+      </div>
       <ul className="space-y-1">
         <AnimatePresence initial={false}>
           {items.map((item) => (
@@ -221,14 +245,14 @@ function RecentList({ items, disabled, onPick }: { items: HistoryItem[]; disable
                 type="button"
                 disabled={disabled}
                 onClick={() => onPick(item.text)}
-                title="Run this text again"
+                title="Show this result again"
                 className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm sm:py-1.5 transition-colors hover:bg-accent disabled:opacity-50"
               >
-                <span className={cn('h-2 w-2 shrink-0 rounded-full', item.label === 'toxic' ? 'bg-toxic' : 'bg-nontoxic')} aria-hidden />
+                <span className={cn('h-2 w-2 shrink-0 rounded-full', item.result.label === 'toxic' ? 'bg-toxic' : 'bg-nontoxic')} aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{item.text}</span>
                 <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                  {item.label === 'toxic' ? 'Toxic' : 'Non-toxic'}
-                  {item.confidence !== null && ` · ${formatPercent(item.confidence, 0)}`}
+                  {item.result.label === 'toxic' ? 'Toxic' : 'Non-toxic'}
+                  {item.result.confidence !== null && ` · ${formatPercent(item.result.confidence, 0)}`}
                 </span>
               </button>
             </motion.li>
