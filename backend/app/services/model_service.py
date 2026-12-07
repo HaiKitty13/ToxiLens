@@ -1,3 +1,7 @@
+import gc
+import threading
+from collections import OrderedDict
+
 import torch
 
 from transformers import (
@@ -13,9 +17,16 @@ class ModelService:
     def __init__(self):
         self.device = self._get_device()
 
-        # Cache model dan tokenizer
-        self.models = {}
+        # Cache model dan tokenizer (LRU: urutan = terakhir dipakai)
+        self.models = OrderedDict()
         self.tokenizers = {}
+
+        # Lock agar request paralel tidak memuat model yang sama
+        # dua kali / mengubah cache bersamaan
+        self._lock = threading.Lock()
+
+        # Status preload untuk endpoint /health
+        self.preload_status = "idle"
 
         self.stage2_labels = [
             "insults",
@@ -83,39 +94,85 @@ class ModelService:
     def load_model(self, model_key: str):
         """
         Load model hanya ketika diperlukan.
-        Model yang sudah dimuat akan disimpan di cache.
+        Model yang sudah dimuat disimpan di cache (LRU).
+        Jika cache penuh, model yang paling lama tidak dipakai
+        dilepas dari RAM (file-nya tetap ada di disk cache HF).
         """
 
-        if model_key in self.models:
-            return (
-                self.models[model_key],
-                self.tokenizers[model_key]
+        with self._lock:
+            if model_key in self.models:
+                self.models.move_to_end(model_key)
+                return (
+                    self.models[model_key],
+                    self.tokenizers[model_key]
+                )
+
+            model_id = self._get_model_id(model_key)
+
+            print(f"Loading model: {model_id}")
+
+            tokenizer = AutoTokenizer.from_pretrained(
+                model_id,
+                token=settings.HF_TOKEN or None
             )
 
-        model_id = self._get_model_id(model_key)
+            model = AutoModelForSequenceClassification.from_pretrained(
+                model_id,
+                token=settings.HF_TOKEN or None
+            )
 
-        print(f"Loading model: {model_id}")
+            model.to(self.device)
+            model.eval()
 
-        tokenizer = AutoTokenizer.from_pretrained(
-            model_id,
-            token=settings.HF_TOKEN or None
-        )
+            self._evict_if_needed()
 
-        model = AutoModelForSequenceClassification.from_pretrained(
-            model_id,
-            token=settings.HF_TOKEN or None
-        )
+            self.tokenizers[model_key] = tokenizer
+            self.models[model_key] = model
 
-        model.to(self.device)
-        model.eval()
+            print(f"Model loaded successfully: {model_id}")
+            print(f"Device: {self.device}")
 
-        self.tokenizers[model_key] = tokenizer
-        self.models[model_key] = model
+            return model, tokenizer
 
-        print(f"Model loaded successfully: {model_id}")
-        print(f"Device: {self.device}")
+    def _evict_if_needed(self):
+        """
+        Lepas model yang paling lama tidak dipakai
+        agar jumlah model di RAM tidak melebihi batas.
+        Dipanggil di dalam self._lock.
+        """
 
-        return model, tokenizer
+        max_models = max(1, settings.MAX_LOADED_MODELS)
+
+        while len(self.models) >= max_models:
+            evicted_key, _ = self.models.popitem(last=False)
+            self.tokenizers.pop(evicted_key, None)
+            print(f"Unloading model from RAM: {evicted_key}")
+
+        gc.collect()
+
+    def preload(self):
+        """
+        Muat model di PRELOAD_MODELS.
+        Dijalankan di background thread saat startup.
+        """
+
+        model_keys = [
+            key.strip()
+            for key in settings.PRELOAD_MODELS.split(",")
+            if key.strip()
+        ]
+
+        self.preload_status = "loading"
+
+        try:
+            for model_key in model_keys:
+                self.load_model(model_key)
+
+            self.preload_status = "done"
+
+        except Exception as error:
+            self.preload_status = f"failed: {error}"
+            print(f"Preload gagal: {error}")
 
     def _get_input_text(
         self,
@@ -160,7 +217,7 @@ class ModelService:
 
             tokens = tokenizer(
                 first_input,
-                padding="max_length",
+                padding=True,
                 truncation=True,
                 max_length=settings.MAX_LENGTH,
                 return_tensors="pt"
@@ -176,7 +233,7 @@ class ModelService:
             tokens = tokenizer(
                 first_input,
                 second_input,
-                padding="max_length",
+                padding=True,
                 truncation="only_second",
                 max_length=settings.MAX_LENGTH,
                 return_tensors="pt"

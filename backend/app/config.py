@@ -55,6 +55,12 @@ class Settings(BaseSettings):
     TOXIC_LABEL_INDEX: int = Field(...)
     MODEL_DEVICE: str = Field(...)
 
+    # Model caching (opsional, punya default)
+    # Jumlah maksimum model yang disimpan di RAM sekaligus (LRU).
+    MAX_LOADED_MODELS: int = Field(default=4)
+    # Model yang dimuat di background saat server start (dipisah koma).
+    PRELOAD_MODELS: str = Field(default="text_only_s1,text_only_s2")
+
     # API
     FRONTEND_URL: str = Field(...)
 

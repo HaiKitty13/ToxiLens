@@ -1,4 +1,6 @@
 
+import threading
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -37,6 +39,21 @@ app.add_middleware(
 
 
 # =========================================
+# STARTUP: PRELOAD MODEL DI BACKGROUND
+# =========================================
+# Dijalankan di thread terpisah agar server langsung bisa
+# menerima request (healthcheck Railway tidak timeout)
+# sementara model di-download/dimuat.
+
+@app.on_event("startup")
+def preload_models():
+    threading.Thread(
+        target=model_service.preload,
+        daemon=True
+    ).start()
+
+
+# =========================================
 # ROUTERS
 # =========================================
 
@@ -63,5 +80,6 @@ def health_check():
     return {
         "status": "healthy",
         "device": str(model_service.device),
-        "loaded_models": list(model_service.models.keys())
+        "loaded_models": list(model_service.models.keys()),
+        "preload_status": model_service.preload_status
     }
