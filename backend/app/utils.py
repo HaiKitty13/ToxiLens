@@ -3,9 +3,14 @@ import html
 import re
 import emoji
 
-from app.schemas import AnnotatorMetadata
-
 EMOJI_LANG = "id"
+
+# Mode yang memakai metadata anotator sebagai segmen pertama input
+METADATA_MODES = ("metadata_political",)
+
+# Kelompok preferensi politik pada strategi metadata terpilih (Tabel 4.5).
+# "-" dan "Golput" pada data asli digabung menjadi "Tidak Memilih".
+POLITICAL_GROUPS = ("1", "2", "3", "Tidak Memilih")
 
 EMOTICON_DICT = {
     ":)": "senyum",
@@ -117,29 +122,17 @@ def format_metadata_text(metadata, mode: str) -> str:
     else:
         metadata_dict = metadata.model_dump()
 
-    if mode == "metadata":
-        return (
-            f"Domisili: "
-            f"{metadata_dict.get('domisili') or ''}."
-        )
-
-    if mode == "metadata_full":
-        return (
-            f"Polarisasi: {metadata_dict.get('polarized') or ''}. "
-            f"Etnis: {metadata_dict.get('ethnicity') or ''}. "
-            f"Agama: {metadata_dict.get('religion') or ''}. "
-            f"Disabilitas: {metadata_dict.get('disability') or ''}. "
-            f"LGBT: {metadata_dict.get('lgbt') or ''}. "
-            f"Gender: {metadata_dict.get('gender') or ''}. "
-            f"Usia: {metadata_dict.get('age') or ''}. "
-            f"Domisili: {metadata_dict.get('domisili') or ''}. "
-            f"Pendidikan: {metadata_dict.get('pendidikan_terakhir') or ''}. "
-            f"Pekerjaan: {metadata_dict.get('status_pekerjaan') or ''}. "
-            f"Preferensi politik: "
-            f"{metadata_dict.get('president_vote_leaning') or ''}."
+    if mode == "metadata_political":
+        return format_political_text(
+            metadata_dict.get("president_vote_leaning")
         )
 
     raise ValueError(f"Mode metadata tidak dikenal: {mode}")
+
+
+def format_political_text(group) -> str:
+    """Segmen metadata strategi metadata terpilih."""
+    return f"Preferensi politik: {group or ''}."
 
 
 def prepare_input(
@@ -152,7 +145,7 @@ def prepare_input(
     if mode == "text_only":
         return processed_text, None
 
-    if mode in ["metadata", "metadata_full"]:
+    if mode in METADATA_MODES:
         if metadata is None:
             raise ValueError("Metadata wajib diisi.")
 

@@ -10,3 +10,5 @@ python-dotenv
 scikit-learn
 pandas
 datasets
+wordcloud
+matplotlib

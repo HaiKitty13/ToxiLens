@@ -27,27 +27,15 @@ class Settings(BaseSettings):
     # Hugging Face
     HF_TOKEN: str = Field(...)
 
-    #Indobertweet
-    # Stage 1
-    MODEL_METADATA_S1: str = Field(...)
-    MODEL_TEXT_ONLY_S1: str = Field(...)
-    MODEL_METADATA_FULL_S1: str = Field(...)
-
-    # Stage 2
-    MODEL_METADATA_S2: str = Field(...)
-    MODEL_TEXT_ONLY_S2: str = Field(...)
-    MODEL_METADATA_FULL_S2: str = Field(...)
-
-    # Nusabert
-    # Stage 1
-    NUSABERT_METADATA_S1: str = Field(...)
-    NUSABERT_TEXT_ONLY_S1: str = Field(...)
-    NUSABERT_METADATA_FULL_S1: str = Field(...)
-
-    # Stage 2
-    NUSABERT_METADATA_S2: str = Field(...)
-    NUSABERT_TEXT_ONLY_S2: str = Field(...)
-    NUSABERT_METADATA_FULL_S2: str = Field(...)
+    # Hanya model yang dipakai web yang didaftarkan, sehingga hanya
+    # model inilah yang bisa dimuat ke RAM:
+    # IndoBERTweet metadata terpilih (preferensi politik), model terbaik penelitian
+    MODEL_POLITICAL_S1: str = Field(
+        default="evelnap/indobertweet-meta-terpilih-president"
+    )
+    MODEL_POLITICAL_S2: str = Field(
+        default="evelnap/indobertweet-meta-terpilih-president-stg2"
+    )
 
     # Model configuration
     MAX_LENGTH: int = Field(...)
@@ -59,7 +47,9 @@ class Settings(BaseSettings):
     # Jumlah maksimum model yang disimpan di RAM sekaligus (LRU).
     MAX_LOADED_MODELS: int = Field(default=4)
     # Model yang dimuat di background saat server start (dipisah koma).
-    PRELOAD_MODELS: str = Field(default="text_only_s1,text_only_s2")
+    PRELOAD_MODELS: str = Field(
+        default="metadata_political_s1,metadata_political_s2"
+    )
 
     # API
     FRONTEND_URL: str = Field(...)
@@ -71,18 +61,8 @@ class Settings(BaseSettings):
     @property
     def MODEL_IDS(self) -> dict:
         return {
-            "metadata_s1": self.MODEL_METADATA_S1,
-            "text_only_s1": self.MODEL_TEXT_ONLY_S1,
-            "metadata_full_s1": self.MODEL_METADATA_FULL_S1,
-            "metadata_s2": self.MODEL_METADATA_S2,
-            "text_only_s2": self.MODEL_TEXT_ONLY_S2,
-            "metadata_full_s2": self.MODEL_METADATA_FULL_S2,
-            "nusabert_metadata_s1": self.NUSABERT_METADATA_S1,
-            "nusabert_text_only_s1": self.NUSABERT_TEXT_ONLY_S1,
-            "nusabert_metadata_full_s1": self.NUSABERT_METADATA_FULL_S1,
-            "nusabert_metadata_s2": self.NUSABERT_METADATA_S2,
-            "nusabert_text_only_s2": self.NUSABERT_TEXT_ONLY_S2,
-            "nusabert_metadata_full_s2": self.NUSABERT_METADATA_FULL_S2
+            "metadata_political_s1": self.MODEL_POLITICAL_S1,
+            "metadata_political_s2": self.MODEL_POLITICAL_S2,
         }
 
 

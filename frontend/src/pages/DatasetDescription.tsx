@@ -3,6 +3,7 @@ import { Badge, PlaceholderBadge } from '@/components/ui/Badge';
 import { BarChartCard } from '@/components/charts/BarChartCard';
 import { DonutChartCard } from '@/components/charts/DonutChartCard';
 import DatasetVisualizations from '@/components/dataset/DatasetVisualization';
+import EdaInsights from '@/components/dataset/EdaInsights';
 import type { DatasetFeature } from "@/data/dataset-features";
 import { Card } from '@/components/ui/Card';
 import { FallingLeaves } from 'falling-leaves/react';
@@ -22,6 +23,7 @@ import {
   DATASET_OVERVIEW,
   DATASET_STATS,
   DATA_SPLITS,
+  ELECTION_CONTEXT,
   LABEL_DISTRIBUTION,
   METADATA_CATEGORIES,
   PREPROCESSING_STEPS,
@@ -122,7 +124,7 @@ export default function DatasetDescription() {
       <PageHeader
         eyebrow="Dataset Description"
         title="Understanding the dataset."
-        description="An overview of IndoDiscourse, its toxicity annotation framework, annotator demographics, and the data preparation methodology used in this research."
+        description="An overview of IndoDiscourse, a dataset of Indonesian online discourse from the 2024 presidential election period: its toxicity annotation framework, annotator demographics, and the data preparation methodology used in this research."
       />
 
       <div className="container space-y-16 py-12 sm:py-16">
@@ -199,6 +201,28 @@ export default function DatasetDescription() {
               </Card>
             ))}
           </div> */}
+        </RevealSection>
+
+        {/* Election context */}
+        <RevealSection>
+          <SectionHeading
+            eyebrow="Pemilu 2024"
+            title="Collected around the 2024 presidential election"
+            description="IndoDiscourse captures Indonesian online discourse from the months before the 14 February 2024 vote, when three candidate pairs competed and political polarization ran high. Annotators also reported their own vote, which this research uses as the selected metadata."
+          />
+          <dl className="grid grid-cols-2 gap-y-8 border-y py-8 lg:grid-cols-4">
+            {ELECTION_CONTEXT.map((s, i) => (
+              <div key={s.label} className={`px-4 sm:px-6 ${i % 2 === 1 ? 'border-l' : ''} ${i > 0 ? 'lg:border-l' : ''}`}>
+                <dt className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{s.label}</dt>
+                <dd className="mt-2 font-display text-3xl font-semibold tabular-nums text-brand sm:text-4xl">{s.value}</dd>
+                <p className="mt-1 text-sm text-muted-foreground">{s.hint}</p>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 text-xs text-muted-foreground">
+            Shares computed from the original IndoDiscourse annotations, excluding texts marked as spam. Only some texts discuss
+            the election directly; the rest cover other issues debated online in the same period.
+          </p>
         </RevealSection>
 
         {/* Re-annotation Explanation */}
@@ -390,6 +414,8 @@ export default function DatasetDescription() {
 
 
         <DatasetVisualizations />
+
+        <EdaInsights />
 
 
         {/* Label Distribution

@@ -9,7 +9,7 @@ export default function ModelPrediction() {
         compact
         eyebrow="Model Prediction"
         title="Detect toxicity in Indonesian text."
-        description="IndoBERTweet first decides whether a text is toxic, then names the types of toxicity it contains."
+        description="Trained on Indonesian tweets from the 2024 presidential election period. The best model of the research, IndoBERTweet with selected metadata, first decides whether a text is toxic, then names the types of toxicity it contains. Pick your own 2024 vote to see how annotators who voted the same way would judge it."
       >
         <ApiStatus />
       </PageHeader>

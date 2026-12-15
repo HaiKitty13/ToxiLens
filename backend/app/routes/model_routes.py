@@ -2,9 +2,8 @@
 from fastapi import APIRouter, HTTPException
 
 from app.schemas import (
-    TextOnlyPredictionRequest,
-    MetadataPredictionRequest,
-    MetadataFullPredictionRequest,
+    TextPredictionRequest,
+    PoliticalPredictionRequest,
 )
 
 from app.services.model_service import model_service
@@ -22,7 +21,7 @@ router = APIRouter(
 
 def get_metadata(request, mode):
 
-    if mode == "metadata":
+    if mode == "metadata_political":
         metadata = getattr(request, "metadata", None)
 
         if metadata is None:
@@ -170,88 +169,34 @@ def run_stage2_prediction(request, mode):
 # INDOBERTWEET ENDPOINTS
 # =========================================
 
-@router.post("/predict/text-only", tags=["IndoBERTweet"])
-def predict_text_only(request: TextOnlyPredictionRequest):
-    return run_full_prediction(request, mode="text_only")
+
+@router.post("/predict/metadata-political", tags=["IndoBERTweet"])
+def predict_metadata_political(request: PoliticalPredictionRequest):
+    """Model terbaik: IndoBERTweet + preferensi politik, untuk satu kelompok."""
+    return run_full_prediction(request, mode="metadata_political")
 
 
-@router.post("/predict/text-only/stage1", tags=["IndoBERTweet"])
-def predict_text_only_stage1(request: TextOnlyPredictionRequest):
-    return run_stage1_prediction(request, mode="text_only")
-
-
-@router.post("/predict/text-only/stage2", tags=["IndoBERTweet"])
-def predict_text_only_stage2(request: TextOnlyPredictionRequest):
-    return run_stage2_prediction(request, mode="text_only")
-
-
-@router.post("/predict/metadata", tags=["IndoBERTweet"])
-def predict_metadata(request: MetadataPredictionRequest):
-    return run_full_prediction(request, mode="metadata")
-
-
-@router.post("/predict/metadata/stage1", tags=["IndoBERTweet"])
-def predict_metadata_stage1(request: MetadataPredictionRequest):
-    return run_stage1_prediction(request, mode="metadata")
-
-
-@router.post("/predict/metadata/stage2", tags=["IndoBERTweet"])
-def predict_metadata_stage2(request: MetadataPredictionRequest):
-    return run_stage2_prediction(request, mode="metadata")
-
-
-@router.post("/predict/metadata-full", tags=["IndoBERTweet"])
-def predict_metadata_full(request: MetadataFullPredictionRequest):
+@router.post("/predict/metadata-political/groups", tags=["IndoBERTweet"])
+def predict_metadata_political_groups(request: TextPredictionRequest):
+    """
+    Model terbaik untuk keempat kelompok preferensi politik sekaligus
+    (1, 2, 3, Tidak Memilih), plus prediksi gabungan (rata-rata probabilitas
+    seluruh kelompok). Stage 2 per kelompok hanya diisi untuk kelompok yang toxic.
+    """
     try:
-        return model_service.predict(
-            text=request.text,
-            mode="metadata_full",
-            metadata=request.metadata
-        )
+        result = model_service.predict_political_groups(request.text)
+        return {
+            "text": request.text,
+            "mode": "metadata_political",
+            "overall": result["overall"],
+            "groups": result["groups"],
+        }
+
+    except RuntimeError as error:
+        raise HTTPException(status_code=503, detail=str(error))
 
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
     except Exception as error:
         raise HTTPException(status_code=500, detail=str(error))
-
-
-# =========================================
-# NUSABERT ENDPOINTS
-# =========================================
-
-@router.post("/nusabert/predict/text-only", tags=["NusaBERT"])
-def predict_nusabert_text_only(request: TextOnlyPredictionRequest):
-    return run_full_prediction(
-        request,
-        mode="text_only",
-        model_family="nusabert"
-    )
-
-
-@router.post("/nusabert/predict/metadata-full", tags=["NusaBERT"])
-def predict_nusabert_metadata(request: MetadataFullPredictionRequest):
-    try:
-        return model_service.predict(
-            text=request.text,
-            mode="metadata_full",
-            metadata=request.metadata,
-            model_family="nusabert"
-        )
-
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error))
-
-    except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
-
-
-@router.post("/nusabert/predict/metadata-domicile", tags=["NusaBERT"])
-def predict_nusabert_metadata_domicile(
-    request: MetadataPredictionRequest
-):
-    return run_full_prediction(
-        request,
-        mode="metadata",
-        model_family="nusabert"
-    )

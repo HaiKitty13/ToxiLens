@@ -15,6 +15,16 @@ export interface CategoryScore {
   detected: boolean;
 }
 
+/** One political-preference group as predicted by the best model (IndoBERTweet, selected metadata). */
+export interface GroupPrediction {
+  /** Raw group value sent to the model: '1', '2', '3' or 'Tidak Memilih'. */
+  group: string;
+  label: ToxicityLabel;
+  toxicProbability: number;
+  /** Stage 2 scores; empty when the group's verdict is non-toxic. */
+  categories: CategoryScore[];
+}
+
 export interface PredictionResult {
   label: ToxicityLabel;
   rawLabel: string;
@@ -22,6 +32,8 @@ export interface PredictionResult {
   stage1Probabilities: CategoryScore[];
   stage2Available: boolean;
   categories: CategoryScore[];
+  /** Per-group predictions of the best model; null when that request failed. */
+  groups?: GroupPrediction[] | null;
   raw: unknown;
 }
 

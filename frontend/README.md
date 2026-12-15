@@ -3,7 +3,7 @@
 React + TypeScript + Vite + Tailwind frontend for ToxiLens, an Indonesian toxicity detection app.
 Frontend only: it talks to the FastAPI backend in `../backend` and contains no backend code.
 
-The prediction page uses a single model, **IndoBERTweet text-only** (`POST /api/v1/predict/text-only`). The research pages still describe every strategy and model from the thesis.
+The prediction page uses a single model, **IndoBERTweet with selected metadata** (`POST /api/v1/predict/metadata-political/groups`). The research pages still describe every strategy and model from the thesis.
 
 ## Run
 

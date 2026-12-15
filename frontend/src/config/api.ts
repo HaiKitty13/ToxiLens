@@ -10,6 +10,26 @@ export const API_BASE_URL: string = (
 
 export const REQUEST_TIMEOUT_MS = 30_000;
 
+/**
+ * EDA is computed on the backend from the full dataset. The first request after a
+ * server restart can take a while (the server warms its cache in the background),
+ * so EDA calls get a longer timeout and one automatic retry.
+ */
+export const EDA_TIMEOUT_MS = 90_000;
+export const EDA_RETRY_DELAY_MS = 3_000;
+
+/** Runs `fn`, retrying once after a short pause unless the caller aborted. */
+export async function withRetry<T>(fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    await new Promise((resolve) => window.setTimeout(resolve, EDA_RETRY_DELAY_MS));
+    if (signal?.aborted) throw error;
+    return fn();
+  }
+}
+
 /* -------------------------------------------------------------------------- */
 /* Endpoint Types                                                             */
 /* -------------------------------------------------------------------------- */
@@ -27,14 +47,14 @@ export interface EndpointConfig {
 /* Prediction Endpoints                                                       */
 /* -------------------------------------------------------------------------- */
 
-/** ToxiLens only serves the best model: IndoBERTweet with the text-only strategy. */
+/** ToxiLens serves only the best model: IndoBERTweet with selected metadata (political preference). */
 export const ENDPOINTS = {
-  predict: {
+  predictGroups: {
     method: 'POST',
-    path: '/api/v1/predict/text-only',
-    title: 'Text-Only Prediction',
+    path: '/api/v1/predict/metadata-political/groups',
+    title: 'Best Model by Political-Preference Group',
     description:
-      'Classifies the input text with IndoBERTweet (text-only), without any annotator metadata.',
+      'Classifies the input text with the best model of the research (IndoBERTweet, selected metadata) once for each political-preference group, plus an overall prediction averaged over the groups.',
   },
   health: {
     method: 'GET',

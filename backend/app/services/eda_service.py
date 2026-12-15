@@ -1,11 +1,11 @@
 import ast
 import re
 from collections import Counter
-from functools import lru_cache
 
 import numpy as np
 import pandas as pd
 
+from app.cache import cached
 from app.services.dataset_service import load_all_datasets
 
 try:
@@ -63,12 +63,13 @@ ANNOTATOR_COLUMN_RENAME = {
 # Penyeragaman nilai demografi
 VALUE_NORMALIZATION = {
     "ethnicity": {"Balinese": "Bali"},
+    # "-" dan "Golput" digabung menjadi "Tidak Memilih", sesuai kategori skripsi
     "vote_leaning": {
         "1": "Paslon 1",
         "2": "Paslon 2",
         "3": "Paslon 3",
-        "-": "Tidak diketahui",
-        "Golput": "Golput",
+        "-": "Tidak Memilih",
+        "Golput": "Tidak Memilih",
     },
 }
 
@@ -86,6 +87,15 @@ STOPWORDS = {
     "sudah", "udah", "bisa", "karena", "jadi", "kalau", "kalo", "aja", "saja",
     "lagi", "sih", "deh", "dong", "lah", "kan", "nih", "tu", "si", "mau", "se",
     "user", "rt", "http", "https", "co", "amp", "https_co",
+    "tapi", "bukan", "sama", "lebih", "harus", "semua", "oleh", "bagi", "kami",
+    "anda", "hanya", "masih", "belum", "pun", "para", "atas", "telah", "sebagai",
+    "tersebut", "seperti", "tak", "bisa", "biar", "buat", "gitu", "begitu", "kok",
+    "mah", "pak", "bapak", "ibu", "kalian", "lalu", "tuh", "apa", "siapa", "mana",
+    "kenapa", "bagaimana", "sangat", "banyak", "sekarang", "nanti", "dulu", "baru",
+    "hari", "tahun", "kali", "satu", "dua", "tiga", "sendiri", "terus", "bahwa",
+    "agar", "supaya", "jika", "jangan", "kalau", "pernah", "semoga", "memang",
+    "ingin", "punya", "tahu", "bilang", "lihat", "gimana", "emang", "banget",
+    "pula", "yaitu", "yakni", "maka", "sejak", "hingga", "sampai", "antara",
 }
 
 
@@ -269,7 +279,7 @@ def _chi_square(grouped_counts):
 # 1. DATASET LEVEL ANOTASI (tweet x anotator)
 # =========================================================
 
-@lru_cache(maxsize=1)
+@cached(maxsize=1)
 def _build_annotation_bundle():
     """
     Satu baris = satu tweet + satu anotator + label-labelnya,
@@ -414,7 +424,7 @@ def build_annotation_dataset():
     return _build_annotation_dataset().copy()
 
 
-@lru_cache(maxsize=1)
+@cached(maxsize=1)
 def _build_annotation_with_consensus():
     """
     Tambahkan konsensus 'leave-one-out' per anotasi:
@@ -467,7 +477,7 @@ def _build_annotation_with_consensus():
 # 2. DATASET LEVEL TWEET (majority voting, vectorized)
 # =========================================================
 
-@lru_cache(maxsize=1)
+@cached(maxsize=1)
 def _build_tweet_level_dataset():
     df = _build_annotation_dataset()
     cols = [c for c in ANNOTATION_COLUMNS if c in df.columns]
@@ -514,6 +524,7 @@ def build_tweet_level_dataset():
 # 3. OVERVIEW + KESIAPAN DATA TRAINING
 # =========================================================
 
+@cached()
 def get_eda_overview():
     df = _build_annotation_dataset()
     tw = _build_tweet_level_dataset()
@@ -588,6 +599,7 @@ def get_eda_overview():
 # =========================================================
 # 4. DISTRIBUSI TOXICITY
 # =========================================================
+@cached()
 def get_eda_toxicity():
     df = _build_annotation_dataset()
     tw = _build_tweet_level_dataset()
@@ -644,6 +656,7 @@ def _label_summary(df, tw, col):
     }
 
 
+@cached()
 def get_eda_categories():
     df = _build_annotation_dataset()
     tw = _build_tweet_level_dataset()
@@ -676,6 +689,7 @@ def get_eda_categories():
 # 6. KORELASI ANTAR LABEL (tweet-level)
 # =========================================================
 
+@cached()
 def get_eda_label_correlation():
     tw = _build_tweet_level_dataset()
 
@@ -699,6 +713,7 @@ def _tweet_text_series(tw):
     return base.fillna("").astype(str)
 
 
+@cached()
 def get_eda_text_length(bins=20):
     tw = _build_tweet_level_dataset().copy()
     tw["word_count"] = tw["text"].fillna("").astype(str).str.split().str.len()
@@ -736,8 +751,12 @@ def get_eda_text_length(bins=20):
     }
 
 
-def get_eda_top_words(top_n=15):
+@cached()
+def get_eda_top_words(top_n=15, min_count=25):
     tw = _build_tweet_level_dataset()
+    # Tweet spam/noise dibuang, sama seperti pada data pelatihan
+    if "is_noise_or_spam_text" in tw.columns:
+        tw = tw[tw["is_noise_or_spam_text"] != 1]
     texts = _tweet_text_series(tw)
 
     def tokens(series):
@@ -753,13 +772,97 @@ def get_eda_top_words(top_n=15):
     def top(counter):
         return [{"word": w, "count": int(c)} for w, c in counter.most_common(top_n)]
 
-    return {"toxic": top(toxic), "non_toxic": top(non_toxic)}
+    # Kata khas: log-odds ratio dengan smoothing (+1) antara frekuensi relatif
+    # di tweet toxic dan non-toxic. Positif = lebih khas untuk kelas tersebut.
+    toxic_total = sum(toxic.values()) or 1
+    non_toxic_total = sum(non_toxic.values()) or 1
+    vocab = {w for w, c in (toxic + non_toxic).items() if c >= min_count}
+
+    def log_odds(word):
+        p_t = (toxic[word] + 1) / (toxic_total + len(vocab))
+        p_n = (non_toxic[word] + 1) / (non_toxic_total + len(vocab))
+        return float(np.log(p_t / p_n))
+
+    scored = {w: log_odds(w) for w in vocab}
+
+    def distinctive(counter, sign):
+        words = sorted(
+            (w for w in vocab if sign * scored[w] > 0 and counter[w] > 0),
+            key=lambda w: sign * scored[w],
+            reverse=True,
+        )[:top_n]
+        return [
+            {"word": w, "count": int(counter[w]), "log_odds": _num(sign * scored[w], 3)}
+            for w in words
+        ]
+
+    return {
+        "toxic": top(toxic),
+        "non_toxic": top(non_toxic),
+        "toxic_distinctive": distinctive(toxic, 1),
+        "non_toxic_distinctive": distinctive(non_toxic, -1),
+    }
+
+
+WORDCLOUD_LABELS = ("toxic", "non_toxic")
+WORDCLOUD_MODES = ("frequent", "distinctive")
+
+
+@cached(maxsize=8)
+def get_eda_wordcloud(label="toxic", mode="frequent"):
+    """
+    Word cloud PNG dengan library `wordcloud` (gaya matplotlib), dari kata
+    tweet toxic/non-toxic. mode "frequent" = ukuran sesuai frekuensi,
+    "distinctive" = ukuran sesuai log-odds ratio (kata khas kelas tersebut).
+    """
+    import io
+
+    from matplotlib import colormaps
+    from wordcloud import WordCloud
+
+    if label not in WORDCLOUD_LABELS or mode not in WORDCLOUD_MODES:
+        raise ValueError("label atau mode word cloud tidak dikenal")
+
+    data = get_eda_top_words(top_n=200, min_count=25)
+    key = label if mode == "frequent" else f"{label}_distinctive"
+    weight = "count" if mode == "frequent" else "log_odds"
+    frequencies = {
+        item["word"]: float(item[weight])
+        for item in data[key]
+        if item[weight] and item[weight] > 0
+    }
+    if not frequencies:
+        raise ValueError("Tidak ada kata untuk word cloud")
+
+    # Colormap matplotlib, hanya bagian gelapnya agar terbaca di latar putih
+    cmap = colormaps["Reds" if label == "toxic" else "Greens"]
+
+    def color_func(word, font_size, position, orientation, random_state=None, **kwargs):
+        r, g, b, _ = cmap(0.5 + random_state.random() * 0.5)
+        return f"rgb({int(r * 255)}, {int(g * 255)}, {int(b * 255)})"
+
+    cloud = WordCloud(
+        width=1200,
+        height=600,
+        background_color="white",
+        max_words=200,
+        prefer_horizontal=0.85,
+        relative_scaling=0.5,
+        margin=4,
+        random_state=42,
+        color_func=color_func,
+    ).generate_from_frequencies(frequencies)
+
+    buffer = io.BytesIO()
+    cloud.to_image().save(buffer, format="PNG", optimize=True)
+    return buffer.getvalue()
 
 
 # =========================================================
 # 8. TOPIK VS TOXICITY
 # =========================================================
 
+@cached()
 def get_eda_topics():
     df = _explode_topics(_build_annotation_dataset())
     tw = _explode_topics(_build_tweet_level_dataset())
@@ -813,6 +916,7 @@ def get_eda_topics():
 # 9. AGREEMENT ANTAR ANOTATOR
 # =========================================================
 
+@cached()
 def get_eda_agreement():
     """
     Per label: unanimous / majority / tie (hanya tweet dengan >= 2 anotator)
@@ -856,6 +960,7 @@ def get_eda_agreement():
 # 10. DEMOGRAFI ANOTATOR
 # =========================================================
 
+@cached()
 def get_eda_demographics():
     df = _build_annotation_dataset()
     results = {}
@@ -880,6 +985,7 @@ def get_eda_demographics():
 # 11. BIAS ANOTATOR: DEMOGRAFI VS TOXICITY
 # =========================================================
 
+@cached()
 def get_eda_demographics_toxicity(field):
     """
     Per grup demografi:
@@ -970,6 +1076,7 @@ def get_eda_demographics_toxicity(field):
     }
 
 
+@cached()
 def get_eda_demographics_toxicity_all():
     """Ringkasan semua field: kekuatan asosiasi (Cramer's V) -> bar chart pembanding."""
     df = _build_annotation_dataset()
@@ -1002,6 +1109,7 @@ def get_eda_demographics_toxicity_all():
 # 12. BIAS ANOTATOR: DEMOGRAFI x TOPIK (heatmap)
 # =========================================================
 
+@cached()
 def get_eda_demographic_topic(field, min_votes=20):
     df = _build_annotation_dataset()
     col = find_column(df, [field])
@@ -1047,6 +1155,7 @@ def get_eda_demographic_topic(field, min_votes=20):
 # 13. BIAS ANOTATOR: LEVEL INDIVIDU
 # =========================================================
 
+@cached()
 def get_eda_annotators(min_annotations=20, top_n=10):
     """
     Profil perilaku tiap anotator:
@@ -1131,3 +1240,33 @@ def get_eda_annotations(limit=20, offset=0, text_id=None, annotator_id=None):
     records = page.astype(object).where(pd.notna(page), None).to_dict(orient="records")
 
     return {"total": total, "limit": limit, "offset": offset, "data": records}
+
+# =========================================================
+# 15. WARM-UP CACHE
+# =========================================================
+
+def warm_up():
+    """
+    Hitung dataset dan hasil EDA yang dipakai halaman Dataset sekali di
+    background saat server start, supaya pengunjung pertama tidak menunggu.
+    Argumen harus sama persis dengan pemanggilan di eda_routes (kunci cache).
+    """
+    for func, args, kwargs in [
+        (get_eda_toxicity, (), {}),
+        (get_eda_categories, (), {}),
+        (get_eda_top_words, (), {"top_n": 45, "min_count": 25}),
+        *(
+            (get_eda_wordcloud, (label, mode), {})
+            for label in WORDCLOUD_LABELS
+            for mode in WORDCLOUD_MODES
+        ),
+        (get_eda_text_length, (), {"bins": 15}),
+        (get_eda_topics, (), {}),
+        (get_eda_agreement, (), {}),
+        (get_eda_demographics_toxicity, ("vote_leaning",), {}),
+        (get_eda_overview, (), {}),
+    ]:
+        try:
+            func(*args, **kwargs)
+        except Exception as error:
+            print(f"EDA warm-up gagal di {func.__name__}: {error}")

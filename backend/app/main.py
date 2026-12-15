@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.services.model_service import model_service
+from app.services.eda_service import warm_up as eda_warm_up
 from app.routes.model_routes import router as model_router
 from app.routes.dataset_routes import router as dataset
 from app.routes.eda_routes import router as eda_router
@@ -45,10 +46,17 @@ app.add_middleware(
 # menerima request (healthcheck Railway tidak timeout)
 # sementara model di-download/dimuat.
 
+def _warm_up():
+    # Berurutan dalam satu thread agar tidak berebut CPU/RAM:
+    # model dulu (halaman prediksi), lalu cache EDA (halaman dataset).
+    model_service.preload()
+    eda_warm_up()
+
+
 @app.on_event("startup")
 def preload_models():
     threading.Thread(
-        target=model_service.preload,
+        target=_warm_up,
         daemon=True
     ).start()
 

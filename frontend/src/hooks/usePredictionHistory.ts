@@ -13,7 +13,7 @@ export interface HistoryItem {
  * Versioned + tied to the served model: if the model (or this format) changes,
  * old cached results are ignored instead of being shown as current predictions.
  */
-const STORAGE_KEY = `toxilens-history:v1:${ACTIVE_MODEL.label}`;
+const STORAGE_KEY = `toxilens-history:v3:${ACTIVE_MODEL.label}`;
 
 /** How many past predictions are kept (and reused without calling the API). */
 const MAX_STORED = 20;

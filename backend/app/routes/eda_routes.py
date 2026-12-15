@@ -1,4 +1,6 @@
-from fastapi import APIRouter, HTTPException, Query
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException, Query, Response
 
 from app.services.eda_service import (
     DEMOGRAPHIC_FIELDS,
@@ -8,6 +10,7 @@ from app.services.eda_service import (
     get_eda_label_correlation,
     get_eda_text_length,
     get_eda_top_words,
+    get_eda_wordcloud,
     get_eda_topics,
     get_eda_agreement,
     get_eda_demographics,
@@ -111,10 +114,40 @@ def eda_text_length(
 
 @router.get("/top-words")
 def eda_top_words(
-    top_n: int = Query(default=15, ge=5, le=50),
+    top_n: int = Query(default=15, ge=5, le=80),
+    min_count: int = Query(default=25, ge=1, le=500),
 ):
-    """Kata paling sering muncul pada tweet toxic vs non-toxic."""
-    return _run(get_eda_top_words, "Failed to retrieve top words", top_n=top_n)
+    """
+    Kata paling sering muncul pada tweet toxic vs non-toxic, ditambah
+    kata paling khas per kelas (log-odds ratio) untuk word cloud.
+    """
+    return _run(
+        get_eda_top_words,
+        "Failed to retrieve top words",
+        top_n=top_n,
+        min_count=min_count,
+    )
+
+
+@router.get(
+    "/wordcloud",
+    response_class=Response,
+    responses={200: {"content": {"image/png": {}}}},
+)
+def eda_wordcloud(
+    label: Literal["toxic", "non_toxic"] = "toxic",
+    mode: Literal["frequent", "distinctive"] = "frequent",
+):
+    """
+    Word cloud (PNG, library `wordcloud`) dari tweet toxic atau non-toxic,
+    berdasarkan frekuensi kata atau kata paling khas (log-odds ratio).
+    """
+    png = _run(get_eda_wordcloud, "Failed to generate word cloud", label, mode)
+    return Response(
+        content=png,
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
 
 
 # =========================================================

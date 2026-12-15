@@ -12,6 +12,7 @@ import { humanize } from '@/lib/utils';
 import type {
   ApiErrorKind,
   CategoryScore,
+  GroupPrediction,
   PredictionRequest,
   PredictionResult,
   ToxicityLabel,
@@ -307,16 +308,57 @@ export function normalizePrediction(raw: unknown): PredictionResult {
 /* Prediction                                                                 */
 /* -------------------------------------------------------------------------- */
 
+export function normalizeGroups(raw: unknown): GroupPrediction[] {
+  const groups = asRecord(raw)?.groups;
+
+  if (!Array.isArray(groups)) {
+    throw new ApiError('parse', 'Response is missing "groups"');
+  }
+
+  return groups.flatMap((item) => {
+    const g = asRecord(item);
+    const stage1 = asRecord(g?.stage1);
+    const label = normalizeLabel(stage1?.[RESPONSE_FIELDS.prediction]);
+    const toxic = toUnitInterval(asRecord(stage1?.[RESPONSE_FIELDS.probabilities])?.toxic);
+
+    if (!g || !label || toxic === null) return [];
+
+    const stage2 = asRecord(g.stage2);
+    const predicted = stage2?.[RESPONSE_FIELDS.stage2Predictions];
+
+    return [
+      {
+        group: String(g.group),
+        label,
+        toxicProbability: toxic,
+        categories: toScores(
+          stage2?.[RESPONSE_FIELDS.probabilities],
+          Array.isArray(predicted) ? new Set(predicted.map(String)) : null,
+        ),
+      },
+    ];
+  });
+}
+
+/**
+ * One call to the best model: `overall` (average over the four groups) is the
+ * default verdict, `groups` holds each political-preference group's prediction.
+ */
 export async function predict(
   text: string,
   signal?: AbortSignal,
 ): Promise<PredictionResult> {
-  const raw = await request<unknown>('predict', {
+  const raw = await request<unknown>('predictGroups', {
     body: buildPredictionRequest(text),
     signal,
   });
 
-  return normalizePrediction(raw);
+  const overall = asRecord(raw)?.overall;
+  if (!overall) {
+    throw new ApiError('parse', 'Response is missing "overall"');
+  }
+
+  return { ...normalizePrediction(overall), groups: normalizeGroups(raw), raw };
 }
 
 /* -------------------------------------------------------------------------- */

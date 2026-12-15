@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { FileText } from 'lucide-react';
+import { Vote } from 'lucide-react';
 
 export interface ModelConfig {
   label: string;
@@ -8,13 +8,13 @@ export interface ModelConfig {
   icon: LucideIcon;
 }
 
-/** The single model served by ToxiLens: the best model from the research. */
+/** The single model served by ToxiLens: the best model of the research. */
 export const ACTIVE_MODEL: ModelConfig = {
-  label: 'IndoBERTweet · Text-Only',
-  shortLabel: 'Text-Only',
+  label: 'IndoBERTweet · Selected Metadata',
+  shortLabel: 'Selected Metadata',
   description:
-    'The best model from this research. It analyzes the input text alone, without annotator metadata.',
-  icon: FileText,
+    'The best model from this research. It reads the text together with a political-preference group and predicts how annotators from that group would label it.',
+  icon: Vote,
 };
 
 /**

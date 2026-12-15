@@ -32,7 +32,8 @@ export function Footer() {
         <div className="max-w-sm space-y-3">
           <Logo />
           <p className="text-sm text-muted-foreground">
-            Indonesian toxicity detection,
+            Indonesian toxicity detection trained on online
+            discourse from the 2024 presidential election period,
             developed for academic research purposes.
           </p>
         </div>

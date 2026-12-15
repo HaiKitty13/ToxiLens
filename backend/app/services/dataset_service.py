@@ -1,9 +1,9 @@
 
-from functools import lru_cache
 
 import pandas as pd
 from datasets import load_dataset
 from app.config import settings
+from app.cache import cached
 
 BASE_URL = f"https://huggingface.co/datasets/{settings.REPO}/resolve/main"
 
@@ -13,7 +13,7 @@ DATA_FILES = {
     "combined": f"{BASE_URL}/dataset_exploded_with_metadata.csv",
 }
 
-@lru_cache(maxsize=1)
+@cached(maxsize=1)
 def load_all_datasets():
 
     tweets = load_dataset(

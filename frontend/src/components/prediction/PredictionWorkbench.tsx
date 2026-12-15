@@ -9,6 +9,7 @@ import { usePrediction } from '@/hooks/usePrediction';
 import { usePredictionHistory, type HistoryItem } from '@/hooks/usePredictionHistory';
 import { cn, formatPercent } from '@/lib/utils';
 import { hasErrors, validatePrediction } from '@/lib/validation';
+import { resultForVote, VOTE_OPTIONS, voteOption, type VoteChoice } from '@/lib/votes';
 import { ResultPanel } from './ResultPanel';
 
 /** Example chips, numbered in order; the label does not hint at the expected verdict. */
@@ -21,6 +22,9 @@ export function PredictionWorkbench() {
   const [text, setText] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [analyzedText, setAnalyzedText] = useState<string | null>(null);
+  // Kept in memory only: never stored and never sent (the API scores every group).
+  const [vote, setVote] = useState<VoteChoice>('none');
+  const model = ACTIVE_MODEL;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const prediction = usePrediction();
@@ -48,7 +52,7 @@ export function PredictionWorkbench() {
     const trimmed = value.trim();
     setAnalyzedText(trimmed);
     const cached = force ? null : history.find(trimmed);
-    if (cached) prediction.show(cached.result);
+    if (cached?.result.groups) prediction.show(cached.result);
     else void prediction.submit(trimmed);
     // Below lg the results sit under the form; bring them into view (also closes the mobile keyboard).
     if (!window.matchMedia('(min-width: 1024px)').matches) {
@@ -96,10 +100,10 @@ export function PredictionWorkbench() {
               </label>
               <span
                 className="inline-flex items-center gap-1.5 rounded-full border bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground"
-                title={ACTIVE_MODEL.description}
+                title={model.description}
               >
-                <ACTIVE_MODEL.icon className="h-3.5 w-3.5 text-brand" aria-hidden />
-                {ACTIVE_MODEL.label}
+                <model.icon className="h-3.5 w-3.5 text-brand" aria-hidden />
+                {model.label}
               </span>
             </div>
 
@@ -145,6 +149,41 @@ export function PredictionWorkbench() {
               )}
             </AnimatePresence>
 
+            <fieldset className="space-y-1.5">
+              <legend className="text-xs font-medium text-muted-foreground">Your 2024 presidential vote</legend>
+              <div className="flex flex-wrap gap-1.5" role="radiogroup">
+                {VOTE_OPTIONS.map((o) => {
+                  const active = vote === o.value;
+                  return (
+                    <button
+                      key={o.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setVote(o.value)}
+                      title={o.detail}
+                      className={cn(
+                        'rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+                        active ? 'border-brand bg-brand text-brand-foreground' : 'bg-background hover:border-foreground/30 hover:bg-accent',
+                      )}
+                    >
+                      {o.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {vote === 'none' ? (
+                  'Optional. Pick a candidate pair to see how annotators who voted the same way would label the text; otherwise the result averages all four groups.'
+                ) : (
+                  <>
+                    <span className="font-medium text-foreground">{voteOption(vote).detail}</span>. Your choice stays in this
+                    browser and can be changed after a prediction.
+                  </>
+                )}
+              </p>
+            </fieldset>
+
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-muted-foreground">Try an example</p>
               <div className="flex flex-wrap gap-1.5">
@@ -189,6 +228,7 @@ export function PredictionWorkbench() {
         {history.items.length > 0 && (
           <RecentList
             items={history.items.slice(0, MAX_HISTORY_SHOWN)}
+            vote={vote}
             disabled={loading}
             onPick={(t) => loadText(t, true)}
             onClear={history.clear}
@@ -202,6 +242,7 @@ export function PredictionWorkbench() {
           status={prediction.status}
           result={prediction.result}
           error={prediction.error}
+          vote={vote}
           stale={stale}
           onRetry={() => runOn(stale ? text : analyzedText ?? text, !stale)}
         />
@@ -212,12 +253,13 @@ export function PredictionWorkbench() {
 
 interface RecentListProps {
   items: HistoryItem[];
+  vote: VoteChoice;
   disabled: boolean;
   onPick: (text: string) => void;
   onClear: () => void;
 }
 
-function RecentList({ items, disabled, onPick, onClear }: RecentListProps) {
+function RecentList({ items, vote, disabled, onPick, onClear }: RecentListProps) {
   return (
     <Card className="min-w-0 bg-background p-4">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -239,7 +281,9 @@ function RecentList({ items, disabled, onPick, onClear }: RecentListProps) {
       </div>
       <ul className="space-y-1">
         <AnimatePresence initial={false}>
-          {items.map((item) => (
+          {items.map((item) => {
+            const shown = resultForVote(item.result, vote).result;
+            return (
             <motion.li key={item.text} layout className="min-w-0" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}>
               <button
                 type="button"
@@ -248,15 +292,16 @@ function RecentList({ items, disabled, onPick, onClear }: RecentListProps) {
                 title="Show this result again"
                 className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm sm:py-1.5 transition-colors hover:bg-accent disabled:opacity-50"
               >
-                <span className={cn('h-2 w-2 shrink-0 rounded-full', item.result.label === 'toxic' ? 'bg-toxic' : 'bg-nontoxic')} aria-hidden />
+                <span className={cn('h-2 w-2 shrink-0 rounded-full', shown.label === 'toxic' ? 'bg-toxic' : 'bg-nontoxic')} aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{item.text}</span>
                 <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                  {item.result.label === 'toxic' ? 'Toxic' : 'Non-toxic'}
-                  {item.result.confidence !== null && ` · ${formatPercent(item.result.confidence, 0)}`}
+                  {shown.label === 'toxic' ? 'Toxic' : 'Non-toxic'}
+                  {shown.confidence !== null && ` · ${formatPercent(shown.confidence, 0)}`}
                 </span>
               </button>
             </motion.li>
-          ))}
+            );
+          })}
         </AnimatePresence>
       </ul>
     </Card>

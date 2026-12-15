@@ -16,13 +16,20 @@ export const DATASET_OVERVIEW = [
   <>
     This research adopts <strong>IndoDiscourse</strong>, an Indonesian
     discourse dataset introduced by Susanto et al. (2025), as its primary
-    data source. The dataset was developed to support research on toxicity,
-    hate speech, and polarization in Indonesian online communication by
-    incorporating annotator demographic information.
+    data source. It was built to study toxicity, hate speech, and
+    polarization in Indonesian online communication{" "}
+    <strong>in the context of the 2024 presidential election</strong>, a
+    politically sensitive period prone to polarization and toxic speech,
+    and it records each annotator's demographics, including{" "}
+    <strong>which candidate pair they voted for</strong>.
   </>,
   <>
-    The original dataset consists of Indonesian-language texts collected
-    from social media platforms and online news discussions. It contains
+    The texts were collected from <strong>September 2023 to January
+    2024</strong>, during the campaign leading up to the{" "}
+    <strong>14 February 2024 election</strong>, from social media
+    platforms and online news discussions. Besides election debate, they
+    cover the social, cultural, and religious issues that circulated
+    online in the same period. The dataset contains
     two main components: the <strong>Main Table</strong>, which stores
     discourse texts and their annotation labels, and the{" "}
     <strong>Annotator Table</strong>, which contains demographic and
@@ -52,6 +59,18 @@ export const DATASET_OVERVIEW = [
   </>,
 ];
 
+
+/**
+ * Election context, computed from the original IndoDiscourse annotations
+ * (non-spam texts; "election-related" = majority of annotators marked
+ * related_to_election_2024).
+ */
+export const ELECTION_CONTEXT = [
+  { value: 'Sep 2023 – Jan 2024', label: 'Collection period', hint: 'The campaign months before the 14 February 2024 vote' },
+  { value: '7.2%', label: 'Directly about the election', hint: '1,884 of 26,166 non-spam texts, by annotator majority' },
+  { value: '13.6%', label: 'Toxic, election texts', hint: 'vs. 7.8% of the other texts: almost twice as often' },
+  { value: '4', label: 'Voter groups among annotators', hint: 'Paslon 1, Paslon 2, Paslon 3, and did not vote' },
+];
 
 export const DATASET_STATS: DatasetStat[] = [
   {
@@ -153,7 +172,7 @@ export const TOXICITY_CATEGORIES = [
 
 // Split proportions (70/10/20), stratified, with identical texts kept in the same split.
 // Stage 1 is undersampled to 1 toxic : 3 non-toxic before splitting.
-// Only the text-only Stage 1 test counts are reported in the thesis (Tabel 4.11).
+// Only the text-only Stage 1 test counts are reported here (support of the deployed model's classification report).
 export const DATA_SPLITS: {
   split: string;
   samples: number | null;
@@ -237,9 +256,9 @@ export const METADATA_CATEGORIES = [
   },
   {
     key: "president vote leaning",
-    label: "Presidential Voting Preference",
+    label: "Political Preference",
     description:
-      "Reported presidential voting preference or political leaning of each annotator.",
+      "The annotator's presidential vote in the 2024 election (candidate 1, 2, 3, or did not vote). Selected by the GLMM analysis as the input of the selected-metadata strategy.",
   },
 ];
 

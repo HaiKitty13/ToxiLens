@@ -10,7 +10,13 @@ from transformers import (
 )
 
 from app.config import settings
-from app.utils import prepare_input
+from app.utils import (
+    METADATA_MODES,
+    POLITICAL_GROUPS,
+    format_political_text,
+    prepare_input,
+    preprocess_text,
+)
 
 class ModelService:
 
@@ -70,13 +76,9 @@ class ModelService:
         stage: int,
         model_family: str = "indobertweet"
     ):
-        valid_families = ["indobertweet", "nusabert"]
+        valid_families = ["indobertweet"]
 
-        valid_modes = [
-            "text_only",
-            "metadata_full",
-            "metadata"
-        ]
+        valid_modes = list(METADATA_MODES)
 
         if model_family not in valid_families:
             raise ValueError(
@@ -86,10 +88,13 @@ class ModelService:
         if mode not in valid_modes:
             raise ValueError(f"Mode tidak dikenal: {mode}")
 
-        if model_family == "indobertweet":
-            return f"{mode}_s{stage}"
+        if mode == "metadata_political" and model_family != "indobertweet":
+            raise ValueError(
+                "Strategi metadata terpilih (preferensi politik) "
+                "hanya tersedia untuk IndoBERTweet."
+            )
 
-        return f"nusabert_{mode}_s{stage}"
+        return f"{mode}_s{stage}"
 
     def load_model(self, model_key: str):
         """
@@ -156,10 +161,11 @@ class ModelService:
         Dijalankan di background thread saat startup.
         """
 
+        # Key yang tidak terdaftar (mis. env lama) dilewati
         model_keys = [
             key.strip()
             for key in settings.PRELOAD_MODELS.split(",")
-            if key.strip()
+            if key.strip() in settings.MODEL_IDS
         ]
 
         self.preload_status = "loading"
@@ -223,7 +229,7 @@ class ModelService:
                 return_tensors="pt"
             )
 
-        elif mode == "metadata" or mode == "metadata_full":
+        elif mode in METADATA_MODES:
 
             if second_input is None:
                 raise ValueError(
@@ -418,13 +424,9 @@ class ModelService:
         model_family: str = "indobertweet"
     ):
 
-        valid_families = ["indobertweet", "nusabert"]
+        valid_families = ["indobertweet"]
 
-        valid_modes = [
-            "text_only",
-            "metadata",
-            "metadata_full"
-        ]
+        valid_modes = list(METADATA_MODES)
 
         if model_family not in valid_families:
             raise ValueError(
@@ -436,7 +438,7 @@ class ModelService:
                 f"Mode predict tidak dikenal: {mode}"
             )
 
-        if mode in ["metadata", "metadata_full"] and metadata is None:
+        if mode in METADATA_MODES and metadata is None:
             raise ValueError(
                 "Metadata wajib diisi untuk mode metadata."
             )
@@ -470,4 +472,105 @@ class ModelService:
         }
 
 # Satu instance service untuk digunakan oleh API
+    @torch.inference_mode()
+    def predict_political_groups(self, text: str, groups=POLITICAL_GROUPS):
+        """
+        Model terbaik (IndoBERTweet, metadata terpilih) memprediksi
+        dari sudut pandang setiap kelompok preferensi politik.
+        Semua kelompok diproses dalam satu batch per stage.
+        """
+
+        groups = list(groups)
+        processed_text = preprocess_text(text)
+        segments = [format_political_text(g) for g in groups]
+
+        def encode(tokenizer, idx):
+            tokens = tokenizer(
+                [segments[i] for i in idx],
+                [processed_text] * len(idx),
+                padding=True,
+                truncation="only_second",
+                max_length=settings.MAX_LENGTH,
+                return_tensors="pt"
+            )
+            return {k: v.to(self.device) for k, v in tokens.items()}
+
+        # Stage 1
+        model, tokenizer = self.load_model("metadata_political_s1")
+        all_idx = list(range(len(groups)))
+        probs1 = torch.softmax(model(**encode(tokenizer, all_idx)).logits, dim=-1)
+
+        toxic_index = settings.TOXIC_LABEL_INDEX
+        non_toxic_index = 1 - toxic_index
+
+        results = []
+        for i, group in enumerate(groups):
+            toxic_p = float(probs1[i][toxic_index].item())
+            non_toxic_p = float(probs1[i][non_toxic_index].item())
+            prediction = "toxic" if toxic_p >= 0.5 else "non-toxic"
+            results.append({
+                "group": group,
+                "stage1": {
+                    "prediction": prediction,
+                    "confidence": toxic_p if prediction == "toxic" else non_toxic_p,
+                    "probabilities": {"non_toxic": non_toxic_p, "toxic": toxic_p},
+                },
+                "stage2": None,
+            })
+
+        # Prediksi gabungan (tanpa memilih kelompok): rata-rata probabilitas
+        # seluruh kelompok, seperti evaluasi tingkat teks pada skripsi (3.10.2).
+        mean_toxic = sum(r["stage1"]["probabilities"]["toxic"] for r in results) / len(results)
+        overall_prediction = "toxic" if mean_toxic >= 0.5 else "non-toxic"
+        overall = {
+            "stage1": {
+                "prediction": overall_prediction,
+                "confidence": mean_toxic if overall_prediction == "toxic" else 1 - mean_toxic,
+                "probabilities": {"non_toxic": 1 - mean_toxic, "toxic": mean_toxic},
+            },
+            "stage2": None,
+        }
+
+        any_toxic = overall_prediction == "toxic" or any(
+            r["stage1"]["prediction"] == "toxic" for r in results
+        )
+
+        if any_toxic:
+            # Stage 2 dijalankan untuk semua kelompok dalam satu batch:
+            # dipakai per kelompok yang toxic dan untuk rata-rata gabungan.
+            model, tokenizer = self.load_model("metadata_political_s2")
+            probs2 = torch.sigmoid(model(**encode(tokenizer, all_idx)).logits)
+
+            if probs2.shape[-1] != len(self.stage2_labels):
+                raise ValueError(
+                    "Jumlah output Stage 2 tidak sama dengan jumlah label. "
+                    f"Output model: {probs2.shape[-1]}, label: {len(self.stage2_labels)}."
+                )
+
+            def stage2_result(probabilities):
+                return {
+                    "predictions": [
+                        label for label, p in probabilities.items()
+                        if p >= settings.STAGE2_THRESHOLD
+                    ],
+                    "probabilities": probabilities,
+                }
+
+            for i, r in enumerate(results):
+                if r["stage1"]["prediction"] == "toxic":
+                    r["stage2"] = stage2_result({
+                        label: float(probs2[i][j].item())
+                        for j, label in enumerate(self.stage2_labels)
+                    })
+
+            if overall_prediction == "toxic":
+                mean2 = probs2.mean(dim=0)
+                overall["stage2"] = stage2_result({
+                    label: float(mean2[j].item())
+                    for j, label in enumerate(self.stage2_labels)
+                })
+
+        return {"overall": overall, "groups": results}
+
+
 model_service = ModelService()

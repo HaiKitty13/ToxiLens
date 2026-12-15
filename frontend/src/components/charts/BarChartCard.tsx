@@ -23,12 +23,15 @@ interface BarChartCardProps {
   title: string;
   description?: string;
   data: ChartDatum[];
+  /** Horizontal bars with category names on the left: fits long names in a narrow card. */
+  horizontal?: boolean;
 }
 
 export function BarChartCard({
   title,
   description,
   data,
+  horizontal = false,
 }: BarChartCardProps) {
   const rows = hasAllValues(data) ? data : null;
 
@@ -39,40 +42,55 @@ export function BarChartCard({
       placeholder={rows === null}
     >
       {rows ? (
-        <div className="h-64">
+        <div className={horizontal ? 'h-80' : 'h-64'}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={rows}
-              margin={{
-                top: 4,
-                right: 4,
-                left: -16,
-                bottom: 0,
-              }}
+              layout={horizontal ? 'vertical' : 'horizontal'}
+              margin={
+                horizontal
+                  ? { top: 4, right: 12, left: 0, bottom: 0 }
+                  : { top: 4, right: 4, left: -16, bottom: 0 }
+              }
             >
               <CartesianGrid
-                vertical={false}
+                vertical={horizontal}
+                horizontal={!horizontal}
                 stroke="hsl(var(--border))"
               />
 
-              <XAxis
-                dataKey="name"
-                tickLine={false}
-                axisLine={false}
-                tick={{
-                  fill: 'hsl(var(--muted-foreground))',
-                  fontSize: 12,
-                }}
-              />
-
-              <YAxis
-                tickLine={false}
-                axisLine={false}
-                tick={{
-                  fill: 'hsl(var(--muted-foreground))',
-                  fontSize: 12,
-                }}
-              />
+              {horizontal ? (
+                <>
+                  <XAxis
+                    type="number"
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={150}
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                  />
+                </>
+              ) : (
+                <>
+                  <XAxis
+                    dataKey="name"
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                  />
+                </>
+              )}
 
               <Tooltip
                 contentStyle={tooltipStyle}
@@ -99,7 +117,7 @@ export function BarChartCard({
 
               <Bar
                 dataKey="value"
-                radius={[8, 8, 0, 0]}
+                radius={horizontal ? [0, 8, 8, 0] : [8, 8, 0, 0]}
               >
                 {rows.map((datum, index) => (
                   <Cell

@@ -1,7 +1,8 @@
 
 import {
+  EDA_TIMEOUT_MS,
   edaEndpointUrl,
-  REQUEST_TIMEOUT_MS,
+  withRetry,
   type EDAEndpointKey,
 } from '@/config/api';
 
@@ -244,7 +245,14 @@ function normalizeCategoriesResponse(
 /* HTTP Request                                                               */
 /* -------------------------------------------------------------------------- */
 
-async function fetchEDAEndpoint<T>(
+function fetchEDAEndpoint<T>(
+  endpoint: EDAEndpointKey,
+  signal?: AbortSignal,
+): Promise<T> {
+  return withRetry(() => fetchEDAOnce<T>(endpoint, signal), signal);
+}
+
+async function fetchEDAOnce<T>(
   endpoint: EDAEndpointKey,
   signal?: AbortSignal,
 ): Promise<T> {
@@ -254,7 +262,7 @@ async function fetchEDAEndpoint<T>(
   const timer = window.setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, REQUEST_TIMEOUT_MS);
+  }, EDA_TIMEOUT_MS);
 
   const handleAbort = () => controller.abort();
 

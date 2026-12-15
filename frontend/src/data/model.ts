@@ -1,10 +1,10 @@
 import type { LucideIcon } from 'lucide-react';
-import { Brain, FileText, Layers, MapPin, ScanText, Tags } from 'lucide-react';
+import { Brain, FileText, Layers, ScanText, Tags, Vote } from 'lucide-react';
 
 /** Static content for the Model Description page. */
 
 export const SYSTEM_OVERVIEW =
-  'ToxiLens detects toxic language in Indonesian text with a two-stage hierarchical pipeline built on BERT-based encoders (Devlin et al., 2019). Stage 1 decides whether a text is toxic; Stage 2 identifies which of five toxicity types it contains. Each encoder was trained with three strategies: text-only, selected metadata (segmented domicile), and full metadata. The model running in ToxiLens is the best of these, IndoBERTweet with the text-only strategy.';
+  'ToxiLens detects toxic language in Indonesian text with a two-stage hierarchical pipeline built on BERT-based encoders (Devlin et al., 2019). Stage 1 decides whether a text is toxic; Stage 2 identifies which of five toxicity types it contains. Each encoder was trained with three strategies: text-only, selected metadata (political preference), and full metadata. ToxiLens runs the best of these, IndoBERTweet with selected metadata, once for each political-preference group; without a chosen group, the four groups’ probabilities are averaged into one prediction.';
 
 export interface PipelineNode {
   id: string;
@@ -67,7 +67,7 @@ export const VARIANTS: VariantInfo[] = [
     id: 'text-only',
     title: 'Text-Only',
     icon: FileText,
-    summary: 'Trained on text alone, with one row per text and the majority vote of all annotators as the label. Chosen as the final model because it works on new text without annotator information.',
+    summary: 'Trained on text alone, with one row per text and the majority vote of all annotators as the label.',
     usesText: true,
     metadata: 'None',
   },
@@ -80,12 +80,12 @@ export const VARIANTS: VariantInfo[] = [
     metadata: 'All ten attributes',
   },
   {
-    id: 'metadata-domicile',
-    title: 'Domicile-Only (Selected)',
-    icon: MapPin,
-    summary: 'Receives the segmented domicile (Jabodetabek / outside Jabodetabek) plus the text. One row per text–domicile group, labeled by the group’s majority vote.',
+    id: 'metadata-selected',
+    title: 'Selected Metadata (Best)',
+    icon: Vote,
+    summary: 'Receives the annotator’s political preference (candidate 1, 2, 3, or did not vote), the attribute chosen by the GLMM analysis, plus the text. One row per text–group pair, labeled by the group’s majority vote. Best model in the research and the model running in ToxiLens.',
     usesText: true,
-    metadata: 'Segmented domicile',
+    metadata: 'Political preference',
   },
 ];
 
@@ -157,19 +157,19 @@ export interface BestModelParam {
   stage2: string;
 }
 
-/** Lampiran 4: tuned hyperparameters of the deployed model (IndoBERTweet, text-only). */
+/** Lampiran 5: tuned hyperparameters of the deployed model (IndoBERTweet, selected metadata). */
 export const BEST_MODEL_PARAMS: BestModelParam[] = [
-  { name: 'Learning rate', stage1: '4.99e-5', stage2: '3.71e-5' },
+  { name: 'Learning rate', stage1: '2.66e-5', stage2: '3.71e-5' },
   { name: 'Batch size', stage1: '8', stage2: '8' },
-  { name: 'Epochs', stage1: '6', stage2: '3' },
-  { name: 'Warmup ratio', stage1: '0.0836', stage2: '0.1828' },
+  { name: 'Epochs', stage1: '8', stage2: '3' },
+  { name: 'Warmup ratio', stage1: '0.1839', stage2: '0.1828' },
   { name: 'LR scheduler', stage1: 'Linear', stage2: 'Linear' },
-  { name: 'Dropout', stage1: '0.1631', stage2: '0.1928' },
-  { name: 'Weight decay', stage1: '0.0019', stage2: '0.0380' },
+  { name: 'Dropout', stage1: '0.1552', stage2: '0.1928' },
+  { name: 'Weight decay', stage1: '0.0241', stage2: '0.0380' },
   { name: 'Frozen layers', stage1: '0', stage2: '1' },
   { name: 'Freeze embeddings', stage1: 'False', stage2: 'False' },
-  { name: 'Class weight (α)', stage1: '0.9061', stage2: '–' },
-  { name: 'Best validation score', stage1: '0.7089 (F1 toxic)', stage2: '0.5869 (macro-F1)' },
+  { name: 'Class weight (α)', stage1: '0.4325', stage2: '–' },
+  { name: 'Best validation score', stage1: '0.7042 (F1 toxic)', stage2: '0.5793 (macro-F1)' },
 ];
 
 export interface CategoryReportRow {
@@ -180,18 +180,18 @@ export interface CategoryReportRow {
   support: number;
 }
 
-/** Tabel 4.11 and 4.13: test-set classification report of the deployed model. */
+/** Tabel 4.13 and 4.15: test-set classification report of the deployed model (text–group pairs). */
 export const BEST_MODEL_STAGE1: CategoryReportRow[] = [
-  { label: 'Non-Toxic', precision: 0.91, recall: 0.84, f1: 0.87, support: 1428 },
-  { label: 'Toxic', precision: 0.61, recall: 0.74, f1: 0.67, support: 482 },
-  { label: 'Macro average', precision: 0.76, recall: 0.79, f1: 0.77, support: 1910 },
+  { label: 'Non-Toxic', precision: 0.87, recall: 0.84, f1: 0.85, support: 2104 },
+  { label: 'Toxic', precision: 0.65, recall: 0.71, f1: 0.68, support: 906 },
+  { label: 'Macro average', precision: 0.76, recall: 0.77, f1: 0.77, support: 3010 },
 ];
 
 export const BEST_MODEL_STAGE2: CategoryReportRow[] = [
-  { label: 'Insults', precision: 0.65, recall: 0.64, f1: 0.64, support: 214 },
-  { label: 'Identity Attack', precision: 0.57, recall: 0.73, f1: 0.64, support: 200 },
-  { label: 'Threat / Incitement to Violence', precision: 0.45, recall: 0.41, f1: 0.43, support: 22 },
-  { label: 'Profanity / Obscenity', precision: 0.51, recall: 0.79, f1: 0.62, support: 73 },
-  { label: 'Sexually Explicit', precision: 0.36, recall: 0.33, f1: 0.35, support: 12 },
-  { label: 'Macro average', precision: 0.51, recall: 0.58, f1: 0.54, support: 521 },
+  { label: 'Insults', precision: 0.73, recall: 0.58, f1: 0.65, support: 370 },
+  { label: 'Identity Attack', precision: 0.66, recall: 0.84, f1: 0.74, support: 353 },
+  { label: 'Threat / Incitement to Violence', precision: 0.32, recall: 0.39, f1: 0.35, support: 38 },
+  { label: 'Profanity / Obscenity', precision: 0.5, recall: 0.66, f1: 0.57, support: 125 },
+  { label: 'Sexually Explicit', precision: 0.64, recall: 0.53, f1: 0.58, support: 30 },
+  { label: 'Macro average', precision: 0.57, recall: 0.6, f1: 0.58, support: 916 },
 ];

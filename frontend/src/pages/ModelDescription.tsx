@@ -21,7 +21,7 @@ import { MODEL_REFS } from '@/data/references';
 /** How a metadata-strategy input looks once tokenized: two segments joined by [SEP]. */
 const INPUT_TOKENS = [
   { text: '[CLS]', kind: 'special' },
-  { text: 'Domisili: Jabodetabek.', kind: 'meta' },
+  { text: 'Preferensi politik: 2.', kind: 'meta' },
   { text: '[SEP]', kind: 'special' },
   { text: 'teks yang akan diklasifikasikan…', kind: 'text' },
   { text: '[SEP]', kind: 'special' },
@@ -125,8 +125,9 @@ export default function ModelDescription() {
               ))}
             </tbody>
           </RuledTable>
-          <Callout label="Used as the final model" icon={Trophy}>
-            <span className="mark">IndoBERTweet, text-only</span>: it needs no annotator information, so it works on any new text.
+          <Callout label="Used in ToxiLens" icon={Trophy}>
+            <span className="mark">IndoBERTweet, selected metadata</span>: the research’s best model. It runs once for each 2024
+            presidential-vote group; when no group is chosen, the four predictions are averaged.
           </Callout>
         </RevealSection>
 
@@ -221,8 +222,8 @@ export default function ModelDescription() {
         <RevealSection className="space-y-10">
           <SectionHeading
             eyebrow="Deployed model"
-            title="IndoBERTweet, text-only"
-            description="The model running in ToxiLens. It was chosen because it works on new text without annotator information; these are its tuned hyperparameters and its test-set results."
+            title="IndoBERTweet, selected metadata"
+            description="The model running in ToxiLens: its tuned hyperparameters and its test-set results, scored per text and political-preference group."
             className="mb-0"
           />
           <div className="grid gap-12 lg:grid-cols-2">

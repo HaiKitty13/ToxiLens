@@ -145,114 +145,50 @@ export default function DatasetVisualizations() {
 
   return (
     <div className="space-y-12">
-      {/* Stage 1 */}
       <RevealSection className="space-y-6">
         <SectionHeading
-          eyebrow="Stage 1 — Binary Classification"
-          title="Toxicity distribution"
-          description="Distribution of toxic and non-toxic tweets based on final majority-vote labels."
+          eyebrow="Stage 1 & Stage 2"
+          title="Label distribution"
+          description="Stage 1: toxic vs. non-toxic tweets by final majority vote. Stage 2: toxicity categories among the toxic tweets."
         />
 
-        {toxicityData.length > 0 ? (
-          <div className="grid gap-6">
+        <div className="grid items-start gap-x-10 gap-y-12 lg:grid-cols-2">
+          {/* Stage 1 */}
+          {toxicityData.length > 0 ? (
             <DonutChartCard
-              title="Toxic vs. Non-Toxic"
+              title="Stage 1 · Toxic vs. Non-Toxic"
               description={`${totalValidTweets.toLocaleString()} tweets with valid majority-vote labels.`}
               data={toxicityData}
             />
-
-            {/* <Card className="flex flex-col justify-center p-6">
-              <p className="text-sm text-muted-foreground">
-                Toxic Tweets
-              </p>
-
-              <p className="mt-2 font-display text-4xl font-extrabold">
-                {totalToxicTweets.toLocaleString()}
-              </p>
-
-              <p className="mt-2 text-sm text-muted-foreground">
-                {toxicItem?.percentage.toFixed(2) ?? '0.00'}%
-                {' '}of tweets with valid labels were classified as toxic.
-              </p>
-
-              <div className="mt-6 border-t pt-4">
-                <p className="text-xs text-muted-foreground">
-                  Final majority-vote distribution
-                </p>
-
-                <div className="mt-3 flex justify-between text-sm">
-                  <span>Non-Toxic</span>
-                  <span className="font-semibold">
-                    {(nonToxicItem?.count ?? 0).toLocaleString()}
-                  </span>
-                </div>
-
-                <div className="mt-2 flex justify-between text-sm">
-                  <span>Toxic</span>
-                  <span className="font-semibold">
-                    {totalToxicTweets.toLocaleString()}
-                  </span>
-                </div>
-
-                <div className="mt-4 border-t pt-3">
-                  <p className="text-xs text-muted-foreground">
-                    Tweets excluded from valid label distribution
-                  </p>
-
-                  <div className="mt-3 flex justify-between text-sm">
-                    <span>Tied votes</span>
-                    <span className="font-semibold">
-                      {data.toxicity.tweet_level.tie_count.toLocaleString()}
-                    </span>
-                  </div>
-
-                  <div className="mt-2 flex justify-between text-sm">
-                    <span>No votes</span>
-                    <span className="font-semibold">
-                      {data.toxicity.tweet_level.no_vote_count.toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div> */}
-          </div>
-        ) : (
-          <EmptyChart
-            title="Toxicity distribution"
-            description="No tweet-level toxicity distribution is available."
-          />
-        )}
-      </RevealSection>
-
-      {/* Stage 2 */}
-      <RevealSection className="space-y-6">
-        <SectionHeading
-          eyebrow="Stage 2 — Multi-label Classification"
-          title="Toxicity category distribution"
-          description="Distribution of toxicity categories among tweets classified as toxic in Stage 1."
-        />
-
-        {categoryData.length > 0 ? (
-          <div className="space-y-4">
-            <BarChartCard
-              title="Toxicity Categories"
-              description="Number of toxic tweets assigned to each category based on majority voting."
-              data={categoryData}
+          ) : (
+            <EmptyChart
+              title="Toxicity distribution"
+              description="No tweet-level toxicity distribution is available."
             />
+          )}
 
-            <p className="text-xs text-muted-foreground">
-              Note: Stage 2 is performed only on toxic tweets.
-              Since this is a multi-label classification task,
-              one tweet may belong to multiple categories.
-              Therefore, category counts may overlap.
-            </p>
-          </div>
-        ) : (
-          <EmptyChart
-            title="Toxicity category distribution"
-            description="No tweet-level toxicity category distribution is available."
-          />
-        )}
+          {/* Stage 2 */}
+          {categoryData.length > 0 ? (
+            <div className="space-y-4">
+              <BarChartCard
+                title="Stage 2 · Toxicity Categories"
+                description="Number of toxic tweets assigned to each category based on majority voting."
+                data={categoryData}
+                horizontal
+              />
+
+              <p className="text-xs text-muted-foreground">
+                Stage 2 covers toxic tweets only. It is multi-label, so one tweet may belong to several categories and the
+                counts may overlap.
+              </p>
+            </div>
+          ) : (
+            <EmptyChart
+              title="Toxicity category distribution"
+              description="No tweet-level toxicity category distribution is available."
+            />
+          )}
+        </div>
       </RevealSection>
     </div>
   );
