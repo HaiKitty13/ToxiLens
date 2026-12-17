@@ -519,7 +519,8 @@ class ModelService:
             })
 
         # Prediksi gabungan (tanpa memilih kelompok): rata-rata probabilitas
-        # seluruh kelompok, seperti evaluasi tingkat teks pada skripsi (3.10.2).
+        # keempat kelompok. Berbeda dari evaluasi tingkat teks pada skripsi (3.10.2),
+        # yang hanya merata-ratakan kelompok yang punya anotator pada teks itu.
         mean_toxic = sum(r["stage1"]["probabilities"]["toxic"] for r in results) / len(results)
         overall_prediction = "toxic" if mean_toxic >= 0.5 else "non-toxic"
         overall = {

@@ -131,8 +131,13 @@ def format_metadata_text(metadata, mode: str) -> str:
 
 
 def format_political_text(group) -> str:
-    """Segmen metadata strategi metadata terpilih."""
-    return f"Preferensi politik: {group or ''}."
+    """
+    Segmen metadata strategi metadata terpilih.
+    Harus sama persis dengan input saat training, yang menulis
+    kategori ini sebagai "Tidak_Memilih" (nilai di API tetap "Tidak Memilih").
+    """
+    value = (group or "").replace("Tidak Memilih", "Tidak_Memilih")
+    return f"Preferensi politik: {value}."
 
 
 def prepare_input(

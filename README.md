@@ -24,7 +24,7 @@ Key findings:
 - Full metadata scored highest in the main evaluation, but every attribute combination belongs to a single annotator. On annotators left out of training its toxic-class F1 drops by about 0.15, so it learns individual annotators rather than demographic groups.
 - **IndoBERTweet with selected metadata** is the best model in the research: at the group level, toxic-class F1 **0.68** and macro-F1 **0.77** in Stage 1, and macro-F1 **0.58** in Stage 2. It is the most stable metadata strategy on new annotators. Against GPT-6 Luna (zero-shot), its macro-F1 is higher in Stage 1 (0.77 vs. 0.72) and slightly lower in Stage 2 (0.58 vs. 0.59).
 
-The app serves only that best model. It predicts each text once for every political-preference group (Paslon 1, 2, 3, did not vote); when the user picks no group, the four groups' probabilities are averaged into one prediction, as in the thesis's text-level evaluation. The other configurations are documented on the Research and Model pages.
+The app serves only that best model. It predicts each text once for every political-preference group (Paslon 1, 2, 3, did not vote); when the user picks no group, the four groups' probabilities are averaged into one prediction. This differs slightly from the thesis's text-level evaluation, which averages only the groups that have annotators for a given text; a new text has none, so the app always uses all four. The other configurations are documented on the Research and Model pages.
 
 ## Features
 

@@ -272,7 +272,7 @@ export const RESEARCH_FINDINGS = [
   'With IndoBERTweet, selected metadata (political preference) scores higher than text-only at every evaluation level and on every metric. Gains are significant for Stage 1 macro-F1 at the group level on both models and for NusaBERT Stage 2 at all three levels. It is the most stable metadata strategy on new annotators (drop of only 0.0165–0.0313) and stays significantly above text-only in Stage 2, though slightly below it in Stage 1.',
   'IndoBERTweet with selected metadata is the best model: at the group level, accuracy 0.80, toxic-class F1 0.68, and macro-F1 0.77 in Stage 1, and macro-F1 0.58 in Stage 2. Annotator metadata can improve toxicity classification when the attribute is chosen by analysis and represents a group rather than an individual annotator.',
   'Against GPT-6 Luna used zero-shot with the same metadata in its prompt, IndoBERTweet is better on every Stage 1 metric (macro-F1 0.77 vs. 0.72). The LLM is slightly higher in Stage 2 (0.59 vs. 0.58) thanks to a higher recall, so IndoBERTweet remains the best model.',
-  'ToxiLens runs this best model. Users can pick their own 2024 presidential vote to see the prediction for that group; otherwise the four groups’ probabilities are averaged into one prediction, as in the text-level evaluation.'
+  'ToxiLens runs this best model. Users can pick their own 2024 presidential vote to see the prediction for that group; otherwise the four groups’ probabilities are averaged into one prediction. The text-level evaluation instead averages only the groups that have annotators for each text; a new text has none, so the app always uses all four.'
 ];
 
 export interface LlmComparisonRow {
